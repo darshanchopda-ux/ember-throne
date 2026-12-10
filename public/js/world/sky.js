@@ -1,0 +1,123 @@
+// Art-directed sky dome + the light rig derived from it (hemisphere fill, sun with shadows, IBL from the sky).
+import * as THREE from 'three';
+
+const SKY_VERT = /* glsl */`
+varying vec3 vDir;
+void main() {
+  vDir = position;
+  vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_Position = p.xyww; // always at the far plane
+}`;
+
+const SKY_FRAG = /* glsl */`
+uniform vec3 zenith; uniform vec3 horizon; uniform vec3 ground; uniform vec3 sunColor;
+uniform vec3 sunDir; uniform float sunSize; uniform float glow; uniform float stars; uniform float moon; uniform float flash;
+varying vec3 vDir;
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+void main() {
+  vec3 d = normalize(vDir);
+  float h = d.y;
+  vec3 col = h > 0.0 ? mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.5)) : mix(horizon, ground, pow(clamp(-h, 0.0, 1.0), 0.35));
+  float sd = max(dot(d, normalize(sunDir)), 0.0);
+  // disc + two-layer glow
+  col += sunColor * (smoothstep(1.0 - 0.0009 * sunSize, 1.0 - 0.0006 * sunSize, sd) * 8.0 * (1.0 - moon) + pow(sd, 10.0) * glow * 0.55 + pow(sd, 3.0) * glow * 0.18);
+  // blood moon
+  if (moon > 0.5) {
+    float m = smoothstep(0.99895, 0.9992, sd);
+    vec3 mc = sunColor * (0.9 + 0.25 * hash(floor(d * 900.0)));
+    col = mix(col, mc * 2.2, m);
+    col += sunColor * (pow(sd, 400.0) * 1.2 + pow(sd, 40.0) * 0.35);
+  }
+  if (stars > 0.0) {
+    vec3 cell = floor(d * 380.0);
+    float s = hash(cell);
+    col += vec3(step(0.9975, s) * stars * smoothstep(0.02, 0.35, h) * (0.6 + 0.4 * hash(cell + 3.1)));
+  }
+  col += vec3(0.75, 0.8, 1.0) * flash;
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+export class Atmosphere {
+  constructor(scene, renderer) {
+    this.scene = scene;
+    this.renderer = renderer;
+    this.uniforms = {
+      zenith: { value: new THREE.Color() }, horizon: { value: new THREE.Color() }, ground: { value: new THREE.Color() },
+      sunColor: { value: new THREE.Color() }, sunDir: { value: new THREE.Vector3(0, 1, 0) }, sunSize: { value: 1 },
+      glow: { value: 1 }, stars: { value: 0 }, moon: { value: 0 }, flash: { value: 0 },
+    };
+    const mat = new THREE.ShaderMaterial({ vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, uniforms: this.uniforms, side: THREE.BackSide, depthWrite: false, fog: false });
+    this.dome = new THREE.Mesh(new THREE.SphereGeometry(3000, 48, 24), mat);
+    this.dome.frustumCulled = false;
+    this.dome.renderOrder = -10;
+    scene.add(this.dome);
+
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8);
+    scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xffffff, 3);
+    this.sun.castShadow = true;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.6;
+    const c = this.sun.shadow.camera;
+    c.left = -130; c.right = 130; c.top = 130; c.bottom = -130; c.near = 10; c.far = 900;
+    scene.add(this.sun);
+    scene.add(this.sun.target);
+    this.sunDir = new THREE.Vector3(0, 1, 0);
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+    this.envRT = null;
+    this.flash = 0;
+  }
+
+  apply(env, quality) {
+    const u = this.uniforms;
+    u.zenith.value.set(env.sky.zenith);
+    u.horizon.value.set(env.sky.horizon);
+    u.ground.value.set(env.sky.ground);
+    u.sunColor.value.set(env.sky.sun);
+    u.sunSize.value = env.sky.sunSize;
+    u.glow.value = env.sky.glow;
+    u.stars.value = env.sky.stars;
+    u.moon.value = env.sky.moon ? 1 : 0;
+    this.sunDir.set(...env.sunDir).normalize();
+    u.sunDir.value.copy(this.sunDir);
+
+    this.hemi.color.set(env.hemi[0]);
+    this.hemi.groundColor.set(env.hemi[1]);
+    this.hemi.intensity = env.hemi[2];
+    this.hemiBase = env.hemi[2];
+    this.sun.color.set(env.sunLight[0]);
+    this.sun.intensity = env.sunLight[1];
+    this.sun.castShadow = quality.shadows;
+    if (quality.shadows) this.sun.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
+    if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
+
+    this.scene.fog = new THREE.FogExp2(new THREE.Color(env.fog[0]), env.fog[1]);
+    this.fogBase = env.fog[1];
+    this.renderer.toneMappingExposure = env.exposure;
+
+    // Image-based lighting from the sky itself, so every PBR surface agrees with the sky colour.
+    const envScene = new THREE.Scene();
+    const domeCopy = new THREE.Mesh(this.dome.geometry, this.dome.material);
+    envScene.add(domeCopy);
+    if (this.envRT) this.envRT.dispose();
+    this.envRT = this.pmrem.fromScene(envScene, 0, 1, 4000);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = env.envIntensity;
+  }
+
+  lightning(strength = 1) {
+    this.flash = Math.max(this.flash, strength);
+  }
+
+  update(dt, focus) {
+    this.dome.position.copy(focus);
+    // keep the shadow frustum centred on the action
+    this.sun.position.copy(focus).addScaledVector(this.sunDir, 400);
+    this.sun.target.position.copy(focus);
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 3.5);
+    this.uniforms.flash.value = this.flash * 0.6;
+    this.hemi.intensity = this.hemiBase + this.flash * 2.5; // lightning lights the whole scene, not just the sky
+  }
+}
