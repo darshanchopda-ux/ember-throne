@@ -287,7 +287,7 @@ export class Airship extends Enemy {
       this.pos.y -= (10 + this.dying * 25) * dt;
       this.object.position.copy(this.pos);
       this.object.rotation.z += dt * 0.4;
-      if (Math.random() < 0.9) ctx.effects.explosion(tmp.copy(this.pos).add(new THREE.Vector3((Math.random() - 0.5) * 16, 8 + Math.random() * 10, (Math.random() - 0.5) * 20)), 0.35);
+      if (Math.random() < 0.3) ctx.effects.explosion(tmp.copy(this.pos).add(new THREE.Vector3((Math.random() - 0.5) * 16, 8 + Math.random() * 10, (Math.random() - 0.5) * 20)), 0.35);
       return this.dying > 3;
     }
     this.orbitA += (ENEMY_STATS.airship.speed / this.orbitR) * dt * this.dir;

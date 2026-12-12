@@ -1,0 +1,125 @@
+# Ember Throne
+
+**Ride a dragon through a war of five floating isles. One of your own will betray you, and the AI decides who.**
+
+Aerial dragon-rider combat in a Game-of-Thrones-style saga. You fly, breathe fire and hurl fireballs at wyverns, acid
+spitters, war-airships, ballista towers and boss dragons. Between battles you make choices about your inner circle; at the
+feast before the fourth battle, whoever you slighted most turns on you and becomes that act's boss.
+
+Two AI roles make every war different:
+* **The storyteller** writes the saga (realm, houses, your four companions and their secret grievances, act intros, the
+  choices between acts) and, after your third choice, decides who betrays you and writes the betrayal scene.
+* **The war director** watches how you fight (breath vs fireballs, accuracy, altitude, dodging, what hurts you) and builds each
+  next wave and each boss's three-phase battle plan to counter you, taunting you about what you actually did.
+
+Everything is drawn procedurally with three.js (no model or texture files): islands, sky, clouds, the animated dragons, airships,
+towers, fire and weather. A small Node/Express server serves the game and makes every AI call; keys never reach the browser.
+
+## Run it
+
+```bash
+npm install
+npm start                 # http://localhost:3000   (offline: hand-written sagas + rule-based director)
+```
+
+**With Claude Opus (the intended setup):** put `ANTHROPIC_API_KEY=...` in `.env` (see `.env.example`), then `npm start`.
+`claude-opus-5-5` writes the saga and runs the director; the server-side refusal-fallback beta is on by default.
+
+**With a free local model (Ollama):**
+```bash
+EMBER_BASE_URL=http://localhost:11434/v1 EMBER_MODEL=<model> EMBER_REASONING_EFFORT=none \
+EMBER_SAGA_GEN=0 EMBER_DIRECTOR_TIMEOUT_MS=30000 npm start
+```
+Any OpenAI-compatible endpoint works the same way (Gemini, Groq and OpenRouter free tiers: URLs in `.env.example`). Small models
+are slow and can't write whole sagas well, hence `EMBER_SAGA_GEN=0` (use the hand-written sagas) and a longer director deadline.
+
+```bash
+npm test                  # 77 tests: rules, telemetry, waves, combat, bosses, AI layer (mock clients), schemas, sagas
+```
+
+Requires Node 20+.
+
+## Controls
+
+| | Desktop | Phone | Gamepad |
+|---|---|---|---|
+| Steer | point the mouse where to fly, or W A S D / arrows | drag on the left half | left stick |
+| Breathe fire (hold) | left mouse / J | FIRE | RT / A |
+| Fireball (homes on the bracketed target) | right mouse / F | BLAST | X / RB |
+| Boost (hold) | Shift | BOOST | LT / LB |
+| Barrel-roll (invulnerable while rolling) | Space | ROLL | B |
+| Pause / AI panel / sound | Esc / T / M | top-right buttons | Start |
+
+## How it plays
+
+* **Objective:** win the war of the five isles. Each act is two waves then a boss; act 4's boss is the traitor, act 5's the usurper.
+* **Lives:** your dragon can fall three times; the third fall loses the war.
+* **Score ("glory"):** kills x combo (chain kills within 4 s, up to x5), +1,000 x act number per act, +1,500 if you never fell in
+  it, plus a speed bonus. Ranks: Squire, Dragonrider, Wyrmlord, Legend of the Ember Throne. High score kept in the browser.
+* **Win / lose:** clear act 5, or fall three times. Both end screens show the saga's epilogue, score, rank, stats and **Ride again**.
+* **Replay:** a new saga each run (AI-written, or the next of three hand-written ones), a traitor that depends on your choices,
+  waves built against your current habits, and a new island layout.
+* **Instructions:** How to play (title and pause), plus guided prompts the first time you fly.
+* **Settings:** gore (off by default; blood instead of sparks and grimmer story text), sound, invert Y, mouse steering,
+  graphics quality (low / medium / high), play offline.
+
+## How the AI works (and the panel for judges)
+
+Press **AI** in the top bar (or T). It shows the director's last reading of your play, the tactic and exactly what it sent, its
+latency and whether the AI or the fallback produced it, and whether the saga and the traitor came from the AI or the rules.
+
+* Server-only calls (`server/`), structured JSON output, schema validation and clamping (`server/schema.js`), one bounded retry,
+  refusal fallback, and a deadline on every call. The director is asked for the next plan **while you are still fighting the
+  current wave**, so its latency is hidden; the storyteller runs behind loading screens and the betrayal is requested the moment
+  you make your third choice.
+* Fallbacks for every AI path, shared by server and browser: `public/js/game/director-rules.js` (a rule director that reads the
+  same telemetry) and `public/js/game/story-rules.js` + `data/sagas/*.json` (three hand-written sagas with a betrayal written for
+  every companion). Responses always carry `source` (`ai`, `rules`, `bundled`, `offline`).
+* Contracts between client and AI: `docs/contracts.md`.
+
+## 60-second demo script
+
+| Time | Do | Say |
+|---|---|---|
+| 0:00 | Title screen; point at the status line. Take to the skies. | "Claude Opus is writing this saga right now: the realm, my companions, their secrets." |
+| 0:10 | Read the act intro, Begin. Fly at the scouting wyverns; hold fire, right-click a fireball, Space to roll. | "Arcade flight, procedural world, everything you see is generated code." |
+| 0:25 | After the first wave, press **AI** (T). | "The war director just read how I fight and built the next wave to counter it. Here's its reasoning." |
+| 0:35 | Fight the next wave; point out the taunt subtitle. | "The usurper is taunting me about what I actually did." |
+| 0:45 | (Pre-recorded or `?act=4`) the feast scene. | "My choices between acts slighted the mentor, so the storyteller made him the traitor. He's the boss now." |
+| 0:55 | Settings: gore off by default; Play offline. | "No key, no network? Hand-written sagas and a rule director keep it fully playable." |
+
+## Hackathon checklist
+
+| Requirement | Where | Verified by |
+|---|---|---|
+| Concept and theme | Mythic dragon war + betrayal saga; `public/js/world`, `actors`, `data/sagas` | Played in the browser |
+| Clear objective | Act intros, How to play, end screens | In game |
+| Player mode | Single player; no accounts; state in memory + localStorage | n/a |
+| 3+ levels | 5 acts, each with its own sky, palette, set dressing, enemy budget and boss (`world/environments.js`, `director-rules.js`) | `test/game.test.js`, playthroughs (below) |
+| Lives | 3 falls (`game/rules.js`), respawn with invulnerability | Tests + a bot run that lost all three |
+| Scoring | Kill x combo, act / flawless / speed bonuses, ranks, high score | Tests + end screens seen |
+| Win and lose | Act 5 cleared / third fall | Both end screens reached in the browser |
+| Replay | New saga, choice-driven traitor, adaptive waves, new seed per run | Two runs got different sagas and different traitors |
+| Mobile-friendly | Touch stick + buttons, responsive HUD, quality tiers | 375x812 portrait and 812x375 landscape: no overflow, every button 44 px+ (emulated, not a real phone) |
+| In-game instructions | How to play dialog, first-flight prompts | Seen in the browser |
+| AI that matters | Storyteller (saga, traitor, betrayal scene), war director (every wave and boss plan from your telemetry), AI panel | Mock-client tests; real local model smoke test of the director (see limits) |
+
+## Limitations and what was not verified
+
+1. **Claude Opus was never actually called**: there is no Anthropic key in the environment this was built in. Request shapes
+   follow the SDK's types (structured output, effort, refusal-fallback beta) and are covered by tests with a fake client, but
+   real saga quality, betrayal writing, latency, and whether the long saga schema is accepted as-is are unobserved. **Run one game
+   with a key before demoing.** Any failure falls back to the hand-written content rather than breaking the game.
+2. **A small local model is too slow for the director at default settings.** With Ollama's `nemotron-3-nano:4b`, director calls
+   took 9-15 s; at the 7 s default the rule director takes over. Plans it produced were valid but weakly written. Saga generation
+   on a small model was not attempted.
+3. **Playtesting was done by an autopilot bot, not a person.** It played acts 1-3 to a loss and acts 4-5 (the betrayal, the
+   traitor boss, and the victory screen), with invulnerability or direct damage used to reach the later acts quickly. Difficulty
+   balance from act 3 on has not been tuned by hand.
+4. **Real phones were not tested**, only emulated viewports; frame rate on a mid-range phone is unmeasured (the medium/low quality
+   tiers cut shadows, bloom, MSAA, cloud and particle counts).
+5. **The game is still playable without any AI.** That is deliberate (offline mode), but it means the AI makes the game different
+   every run rather than making it possible at all.
+6. **Gore** swaps sparks for blood particles and asks the storyteller for grimmer text; the visual difference was not
+   screenshot-checked.
+7. `?act=N` is a development shortcut that starts at act N with the first option taken at every earlier choice.

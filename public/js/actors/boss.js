@@ -103,7 +103,7 @@ export class Boss {
       this.object.rotateZ(dt * 1.2);
       d.glide = 1;
       d.update(dt);
-      if (Math.random() < 0.8) ctx.effects.explosion(tmp.copy(this.pos).add(new THREE.Vector3((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 20)), 0.6, 'flesh');
+      if (Math.random() < 0.22) ctx.effects.explosion(tmp.copy(this.pos).add(new THREE.Vector3((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 20)), 0.6, 'flesh');
       return this.dying > 4;
     }
     const p = ctx.player;

@@ -98,7 +98,9 @@ export class Input {
   }
 
   showTouch(on) {
-    if (this.touchEl) this.touchEl.classList.toggle('visible', on && this.isTouch);
+    const visible = on && this.isTouch;
+    if (this.touchEl) this.touchEl.classList.toggle('visible', visible);
+    document.body.classList.toggle('touch-on', visible);
   }
 
   update() {

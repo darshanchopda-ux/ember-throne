@@ -360,7 +360,10 @@ export class Game {
     this.dragon.update(dt);
     const cam = this.view.camera;
     const ct = this.time * 0.05;
-    cam.position.lerp(new THREE.Vector3().copy(pos).add(new THREE.Vector3(Math.cos(ct) * 40, 14, Math.sin(ct) * 40)), 1 - Math.exp(-2 * dt));
+    const want = new THREE.Vector3().copy(pos).add(new THREE.Vector3(Math.cos(ct) * 40, 14, Math.sin(ct) * 40));
+    // never let the menu camera pass through an island: climb over it instead
+    for (let k = 0; k < 8 && this.arch.collide(want, 8).hit; k++) want.y += 12;
+    cam.position.lerp(want, 1 - Math.exp(-2 * dt));
     cam.up.set(0, 1, 0);
     cam.lookAt(pos);
     this.chase.first = true;

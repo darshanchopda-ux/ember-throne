@@ -154,11 +154,25 @@ dialog::backdrop { background: rgba(4, 2, 5, .75); }
 .tbtn.fire { background: rgba(180, 60, 20, .6); }
 .tbtn.down { transform: scale(.94); background: rgba(255, 106, 42, .7); }
 
+/* with touch controls on screen, dialogue sits above the thumbs instead of under them */
+body.touch-on .subtitle { bottom: auto; top: calc(150px + env(safe-area-inset-top)); }
+body.touch-on .hint { top: calc(210px + env(safe-area-inset-top)); }
 @media (max-width: 640px) {
-  .hud-tc { top: calc(64px + env(safe-area-inset-top)); width: 90vw; }
+  .hud-tc { top: calc(118px + env(safe-area-inset-top)); width: 90vw; }
+  body.touch-on .subtitle { top: calc(170px + env(safe-area-inset-top)); }
   .score { font-size: 1.2rem; }
   .story-line p { font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
+/* short landscape phones: keep dialogue low and small, between the stick and the buttons */
+@media (max-height: 500px) {
+  body.touch-on .subtitle { top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); left: 47%; width: min(380px, 40vw); padding: 6px 10px; }
+  body.touch-on .subtitle .portrait { width: 32px; height: 32px; font-size: .9rem; }
+  .subtitle p { font-size: .86rem; }
+  .hud-tl { width: min(200px, 30vw); }
+}
+/* keep the title legible over bright dawn clouds */
+.title-inner { padding: 28px 22px; border-radius: 24px; background: radial-gradient(ellipse at center, rgba(12, 5, 8, .62) 0%, rgba(12, 5, 8, .35) 55%, transparent 78%); }
+.title .status, .cw { color: #e2d3bb; text-shadow: 0 1px 4px #000; }
