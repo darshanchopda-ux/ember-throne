@@ -286,6 +286,8 @@ export class Game {
 
   taunt(text, speaker, nameOverride) {
     if (!text) return;
+    // models sometimes write "Name: line"; the HUD already shows who is speaking
+    text = String(text).replace(/^\s*([^:."!?]{2,60}):\s+/, (m, who) => (who.trim().split(/\s+/).length <= 6 ? '' : m)).replace(/^["“]|["”]$/g, '');
     let who = this.saga.usurper.name, color = this.saga.usurper.dragon.color;
     if (speaker === 'traitor' && this.betrayal) {
       const m = this.member(this.betrayal.traitor);
