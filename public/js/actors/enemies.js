@@ -138,7 +138,7 @@ export class Beast extends Enemy {
     }
     tmp.copy(this.pos).addScaledVector(this.forward, 30);
     if (ctx.world.collide(tmp, 6).hit) want.y += 1.5;
-    if (this.pos.y < ctx.world.seaLevel + 40) want.y += 1;
+    if (this.pos.y < ctx.world.ground(this.pos.x, this.pos.z) + 30) want.y += 1; // stay above the treetops
     want.normalize();
     // turn toward the wanted direction at a limited rate
     const angle = this.forward.angleTo(want);

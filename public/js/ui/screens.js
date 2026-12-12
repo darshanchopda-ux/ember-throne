@@ -6,7 +6,7 @@ const TEMPLATE = `
   <div class="title-inner">
     <p class="kicker">A saga of fire and betrayal</p>
     <h1 class="logo">EMBER<span>THRONE</span></h1>
-    <p class="tag">Ride your dragon through a war of five isles. One of your own will turn on you. The AI decides who.</p>
+    <p class="tag">Ride your dragon through a war of five realms. One of your own will turn on you. The AI decides who.</p>
     <div class="menu">
       <button class="btn primary" data-act="play">Take to the skies</button>
       <button class="btn" data-act="howto">How to play</button>
@@ -89,7 +89,7 @@ const TEMPLATE = `
 
 <dialog id="d-howto" aria-labelledby="howto-h"><form method="dialog" class="dlg">
   <h2 id="howto-h">How to play</h2>
-  <h3>Goal</h3><p>Win the war of the five isles. Each act has two waves of the usurper's forces and then a boss. Survive all five acts to take the Ember Throne. One of your inner circle will betray you on the fourth isle; who it is depends on the choices you make between acts.</p>
+  <h3>Goal</h3><p>Win the war of the five realms. Each act has two waves of the usurper's forces and then a boss. Survive all five acts to take the Ember Throne. One of your inner circle will betray you before the fourth battle; who it is depends on the choices you make between acts.</p>
   <h3>Flying</h3><p><b>Desktop:</b> point the mouse where you want to fly (or W A S D / arrows). <b>Hold left click</b> (or J) to breathe fire, <b>right click</b> (or F) to hurl a fireball, <b>Shift</b> to boost, <b>Space</b> to barrel-roll (you can't be hurt mid-roll). <b>Phone:</b> drag anywhere on the left half to steer; use the FIRE, BLAST, BOOST and ROLL buttons. Gamepads work too.</p>
   <h3>Lives</h3><p>Your dragon can fall three times. If its health runs out it falls, and you rejoin the fight with a fresh dragon. On the third fall the war is lost.</p>
   <h3>Fire</h3><p>Breath scorches everything in front of you and sets beasts alight, but drains your flame meter; let it refill. Fireballs home in on the target in your brackets.</p>

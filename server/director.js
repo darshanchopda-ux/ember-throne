@@ -25,7 +25,7 @@ export function directorSystemPrompt() {
 
 VOCABULARY (use nothing else)
 - Enemy types and their cost: ${ENEMY_TYPES.map((t) => `${t} ${ENEMY_COST[t]}`).join(', ')}. wyvern = fast melee biter; spitter = ranged wyvern firing acid bolts; elite = armoured wyvern lieutenant; airship = slow gunship with ballista volleys and high HP; tower = static ballista on an island top.
-- Formations: ${FORMATIONS.join(', ')}. Approaches: ${APPROACHES.join(', ')} (clouds = rising out of the cloud sea). Behaviours: ${BEHAVIORS.join(', ')}.
+- Formations: ${FORMATIONS.join(', ')}. Approaches: ${APPROACHES.join(', ')} (clouds = rising out of the forest and the valley mist below). Behaviours: ${BEHAVIORS.join(', ')}.
 - Wave limits: ${WAVE_LIMITS.minGroups}-${WAVE_LIMITS.maxGroups} groups, count ${WAVE_LIMITS.minCount}-${WAVE_LIMITS.maxCount} per group, at most ${WAVE_LIMITS.maxTowers} towers per wave; total cost (sum of count x cost) within the act budget: ${Object.entries(WAVE_BUDGET).map(([a, b]) => `act ${a}: ${b}`).join(', ')}. Spend most of the budget.
 - Boss moves: ${BOSS_MOVES.join(', ')}. A boss plan has exactly 3 phases with hpBelow 1.0, 0.66 and 0.33; each phase has 2-4 moves, an aggression from 0 to 1, and adds (type ${ADD_TYPES.join('/')}, count 0 for none).
 

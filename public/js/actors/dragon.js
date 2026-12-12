@@ -8,17 +8,75 @@ const BACK = new THREE.Vector3(0, 0, -1);
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 const v3 = new THREE.Vector3();
+const v4 = new THREE.Vector3();
 
 export const DRAGON_STYLES = {
-  player: { body: '#7a130f', belly: '#e0982e', wing: '#3f0b0b', bone: '#1c0808', horn: '#efe0c0', eye: '#ffcf4a', glow: '#ff7a2a', rim: '#ff9a4a', scale: 1, length: 13, span: 1, rider: true },
-  wyvern: { body: '#4b5a4a', belly: '#a59a6a', wing: '#2f3a33', bone: '#1d241f', horn: '#d6cdb0', eye: '#d4ff4a', glow: '#9aff4a', scale: 0.62, length: 11, span: 0.85, rider: false, wyvern: true },
-  spitter: { body: '#4a3f5e', belly: '#9a8fb0', wing: '#2c2540', bone: '#17121f', horn: '#d8cfe6', eye: '#a6ff3a', glow: '#7aff3a', scale: 0.6, length: 11, span: 0.8, rider: false, wyvern: true },
-  elite: { body: '#2b2b33', belly: '#8a7f73', wing: '#1c1c22', bone: '#0e0e12', horn: '#c9b27a', eye: '#ff3a2a', glow: '#ff3a2a', scale: 0.85, length: 12, span: 0.95, rider: true, wyvern: true },
-  boss: { body: '#2b2b33', belly: '#c2a06a', wing: '#1a1a20', bone: '#0b0b0e', horn: '#e8d6a8', eye: '#ff5a2a', glow: '#ff5a2a', scale: 2.4, length: 14, span: 1.1, rider: true },
+  // obsidian scales with an ember underglow: dark slate like an old storm-dragon, red where the fire lives
+  player: { body: '#23262e', belly: '#4a3a32', wing: '#1a1c22', membrane: '#3a1512', bone: '#14151a', horn: '#a89c88', eye: '#ff6a1a', glow: '#ff6a2a', rim: '#8fa4c8', scale: 1, length: 13, span: 1.08, rider: true },
+  wyvern: { body: '#3b4a40', belly: '#7d7458', wing: '#263029', membrane: '#3a4a30', bone: '#141a16', horn: '#b8ad92', eye: '#d4ff4a', glow: '#9aff4a', scale: 0.62, length: 11, span: 0.85, rider: false, wyvern: true },
+  spitter: { body: '#3c3350', belly: '#7a7090', wing: '#241e36', membrane: '#3a2a4a', bone: '#110d18', horn: '#b9b0c8', eye: '#a6ff3a', glow: '#7aff3a', scale: 0.6, length: 11, span: 0.8, rider: false, wyvern: true },
+  elite: { body: '#2b2b33', belly: '#6a5f53', wing: '#1c1c22', membrane: '#3a1a14', bone: '#0e0e12', horn: '#b9a27a', eye: '#ff3a2a', glow: '#ff3a2a', scale: 0.85, length: 12, span: 0.95, rider: true, wyvern: true },
+  boss: { body: '#2b2b33', belly: '#8a7050', wing: '#1a1a20', membrane: '#40140f', bone: '#0b0b0e', horn: '#c8b690', eye: '#ff5a2a', glow: '#ff5a2a', scale: 2.4, length: 14, span: 1.1, rider: true },
 };
 
 function mat(color, extra = {}) {
-  return new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.55, metalness: 0.12, ...extra });
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.04, ...extra });
+}
+
+/** Overlapping-scale normal + roughness maps, drawn once and shared by every dragon. */
+let SCALES = null;
+function scaleMaps() {
+  if (SCALES) return SCALES;
+  const N = 256;
+  const h = new Float32Array(N * N);
+  const cw = 16, ch = 13; // scale cell size in texels
+  for (let row = -1; row < N / ch + 1; row++) {
+    for (let col = -1; col < N / cw + 1; col++) {
+      const cx = col * cw + (row % 2 ? cw / 2 : 0), cy = row * ch;
+      for (let y = Math.floor(cy - ch); y < cy + ch * 1.2; y++) {
+        for (let x = Math.floor(cx - cw * 0.7); x < cx + cw * 0.7; x++) {
+          const dx = (x - cx) / (cw * 0.62), dy = (y - cy) / (ch * 1.05);
+          const d = dx * dx + Math.max(0, dy) ** 2 * 1.0 + Math.min(0, dy) ** 2 * 0.35; // rounded tip, long base
+          if (d >= 1) continue;
+          const v = (1 - d) * (0.6 + 0.4 * (dy + 1) / 2) + row * 1e-3; // later rows overlap earlier ones
+          const k = ((y % N + N) % N) * N + ((x % N + N) % N);
+          if (v > h[k] - 0.15 || h[k] === 0) h[k] = Math.max(h[k] * (dy > 0.6 ? 1 : 0), v);
+        }
+      }
+    }
+  }
+  const nrm = new Uint8Array(N * N * 4), rough = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const at = (xx, yy) => h[((yy + N) % N) * N + ((xx + N) % N)];
+      const dx = (at(x + 1, y) - at(x - 1, y)) * 2.2, dy = (at(x, y + 1) - at(x, y - 1)) * 2.2;
+      const l = Math.hypot(dx, dy, 1);
+      const k = (y * N + x) * 4;
+      nrm[k] = (-dx / l * 0.5 + 0.5) * 255; nrm[k + 1] = (-dy / l * 0.5 + 0.5) * 255; nrm[k + 2] = (1 / l * 0.5 + 0.5) * 255; nrm[k + 3] = 255;
+      const r = 0.58 + (1 - h[k / 4]) * 0.34; // a dull hide with a faint sheen on each scale; crevices rougher
+      rough[k] = rough[k + 1] = rough[k + 2] = r * 255; rough[k + 3] = 255;
+    }
+  }
+  const mk = (data) => { const t = new THREE.DataTexture(data, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
+  SCALES = { normal: mk(nrm), rough: mk(rough) };
+  return SCALES;
+}
+
+/** A tapered, curved horn: a tube along a quadratic curve that thins to a point. */
+function hornGeometry(len, rad, curl, seg = 10) {
+  const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, len * 0.55, -len * 0.15), new THREE.Vector3(0, len * (1 - curl * 0.5), -len * curl));
+  const geo = new THREE.TubeGeometry(curve, seg, rad, 7, false);
+  const pos = geo.attributes.position;
+  const p = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const ring = Math.floor(i / 8);
+    const t = ring / seg;
+    curve.getPoint(t, c);
+    p.fromBufferAttribute(pos, i).sub(c).multiplyScalar(Math.max(0.04, 1 - t * 0.96)).add(c);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /** Rim light: a fresnel glow along the silhouette so a dragon reads against any sky. */
@@ -46,8 +104,8 @@ export class Dragon {
     this.root.add(this.model);
 
     this.L = s.length;
-    this.rings = 24;
-    this.sides = 8;
+    this.rings = 40;
+    this.sides = 14;
     this.time = Math.random() * 10;
     this.flap = Math.random() * Math.PI * 2;
     this.flapRate = 1.6;          // Hz
@@ -69,7 +127,7 @@ export class Dragon {
     this.model.traverse((o) => {
       if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !seen.has(o.material)) {
         seen.add(o.material);
-        addRim(o.material, rimColor, o.material === this.wingMat ? 0.3 : 0.45);
+        addRim(o.material, rimColor, o.material === this.wingMat ? 0.06 : 0.1);
       }
     });
     this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -86,44 +144,55 @@ export class Dragon {
 
   buildBody() {
     const s = this.style;
-    const n = this.rings * this.sides;
+    const S = this.sides + 1; // one extra column so the scale texture wraps without a seam
+    const n = this.rings * S;
     const pos = new Float32Array((n + 1) * 3);
     const col = new Float32Array((n + 1) * 3);
+    const uv = new Float32Array((n + 1) * 2);
     const top = new THREE.Color(s.body);
     const belly = new THREE.Color(s.belly);
     const c = new THREE.Color();
     for (let i = 0; i < this.rings; i++) {
-      for (let j = 0; j < this.sides; j++) {
-        const a = (j / this.sides) * Math.PI * 2;
+      for (let j = 0; j < S; j++) {
+        const a = -Math.PI / 2 + (j / this.sides) * Math.PI * 2; // seam along the belly
         const under = Math.max(0, -Math.sin(a));
-        c.copy(top).lerp(belly, Math.pow(under, 1.5));
-        if (j % 2 === 0) c.offsetHSL(0, 0, -0.03); // faint banding reads as scales
-        col.set([c.r, c.g, c.b], (i * this.sides + j) * 3);
+        c.copy(top).lerp(belly, Math.pow(under, 1.3));
+        col.set([c.r, c.g, c.b], (i * S + j) * 3);
+        uv.set([(j / this.sides) * 3, (i / (this.rings - 1)) * 14], (i * S + j) * 2);
       }
     }
     col.set([top.r, top.g, top.b], n * 3);
+    uv.set([0, 14], n * 2);
     const idx = [];
     for (let i = 0; i < this.rings - 1; i++) {
       for (let j = 0; j < this.sides; j++) {
-        const a = i * this.sides + j, b = i * this.sides + ((j + 1) % this.sides);
-        const c2 = a + this.sides, d = b + this.sides;
+        const a = i * S + j, b = i * S + j + 1;
+        const c2 = a + S, d = b + S;
         idx.push(a, b, c2, b, d, c2); // counter-clockwise seen from outside
       }
     }
-    const lastRing = (this.rings - 1) * this.sides;
-    for (let j = 0; j < this.sides; j++) idx.push(lastRing + j, lastRing + ((j + 1) % this.sides), n);
+    const lastRing = (this.rings - 1) * S;
+    for (let j = 0; j < this.sides; j++) idx.push(lastRing + j, lastRing + j + 1, n);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array((n + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(idx);
-    this.bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.5, metalness: 0.15, emissive: new THREE.Color(s.glow), emissiveIntensity: 0 });
+    const maps = scaleMaps();
+    this.bodyMat = new THREE.MeshStandardMaterial({
+      vertexColors: true, roughness: 1, roughnessMap: maps.rough, metalness: 0.1,
+      normalMap: maps.normal, normalScale: new THREE.Vector2(1.1, 1.1),
+      emissive: new THREE.Color(s.glow), emissiveIntensity: 0,
+    });
     this.body = new THREE.Mesh(geo, this.bodyMat);
     this.model.add(this.body);
 
-    // dorsal spikes ride along the spine
-    const spikeGeo = new THREE.ConeGeometry(0.22, 0.9, 4);
-    spikeGeo.translate(0, 0.45, 0);
-    this.spikes = new THREE.InstancedMesh(spikeGeo, mat(s.horn, { roughness: 0.4 }), 12);
+    // a ridge of back-swept spines from the skull to the tail, and a blade at the tail's end
+    const spikeGeo = new THREE.ConeGeometry(0.2, 1, 5);
+    spikeGeo.translate(0, 0.5, 0);
+    this.nSpikes = 26;
+    this.spikes = new THREE.InstancedMesh(spikeGeo, mat(s.horn, { roughness: 0.45, color: new THREE.Color(s.horn).multiplyScalar(0.3) }), this.nSpikes + 2);
     this.model.add(this.spikes);
   }
 
@@ -147,8 +216,10 @@ export class Dragon {
   }
 
   updateBody() {
-    const pos = this.body.geometry.attributes.position;
+    const geo = this.body.geometry;
+    const pos = geo.attributes.position;
     const arr = pos.array;
+    const S = this.sides + 1;
     const tangent = v1, normal = v2, binormal = v3;
     for (let i = 0; i < this.rings; i++) {
       const p = this.spine[i];
@@ -156,11 +227,15 @@ export class Dragon {
       tangent.subVectors(a, b).normalize();          // points toward the head
       binormal.crossVectors(tangent, UP).normalize(); // sideways
       normal.crossVectors(binormal, tangent).normalize();
-      const r = this.radiusAt(i / (this.rings - 1));
-      for (let j = 0; j < this.sides; j++) {
-        const ang = (j / this.sides) * Math.PI * 2;
-        const cx = Math.cos(ang) * r, cy = Math.sin(ang) * r * 0.82;
-        const k = (i * this.sides + j) * 3;
+      const t = i / (this.rings - 1);
+      const r = this.radiusAt(t);
+      for (let j = 0; j < S; j++) {
+        const ang = -Math.PI / 2 + (j / this.sides) * Math.PI * 2;
+        const sn = Math.sin(ang);
+        // a raised spine ridge on top, a flatter, broader belly underneath
+        const ridge = 1 + 0.16 * Math.pow(Math.max(0, sn), 6);
+        const cx = Math.cos(ang) * r * (sn < 0 ? 1.06 : 1), cy = sn * r * 0.84 * ridge;
+        const k = (i * S + j) * 3;
         arr[k] = p.x + binormal.x * cx + normal.x * cy;
         arr[k + 1] = p.y + binormal.y * cx + normal.y * cy;
         arr[k + 2] = p.z + binormal.z * cx + normal.z * cy;
@@ -168,23 +243,36 @@ export class Dragon {
     }
     const tip = this.spine[this.rings - 1];
     const back = this.spine[this.rings - 2];
-    const n = this.rings * this.sides;
+    const n = this.rings * S;
     arr[n * 3] = tip.x + (tip.x - back.x) * 1.5;
     arr[n * 3 + 1] = tip.y + (tip.y - back.y) * 1.5;
     arr[n * 3 + 2] = tip.z + (tip.z - back.z) * 1.5;
     pos.needsUpdate = true;
+    geo.computeVertexNormals();
 
-    // spikes from the back of the neck to mid tail
+    // spines from the back of the skull to the tail tip, longest over the shoulders
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
-    for (let k = 0; k < 12; k++) {
-      const i = 2 + Math.floor(k * 1.45);
+    for (let k = 0; k < this.nSpikes; k++) {
+      const i = 1 + Math.floor((k / this.nSpikes) * (this.rings - 3));
       const t = i / (this.rings - 1);
       const p = this.spine[i];
-      const s = (1.2 - t) * (t < 0.2 ? t / 0.2 : 1);
-      q.setFromUnitVectors(UP, v1.set(0, 1, -0.35).normalize());
-      m.compose(v2.set(p.x, p.y + this.radiusAt(t) * 0.78, p.z), q, v3.setScalar(Math.max(0.15, s)));
+      const nx = this.spine[Math.max(0, i - 1)];
+      v1.subVectors(nx, p).normalize(); // toward the head
+      const len = (t < 0.3 ? 0.45 + t * 2.0 : 1.05 * Math.pow(1 - (t - 0.3) / 0.7, 0.8) + 0.18) * (k % 2 ? 0.6 : 1);
+      // lean back along the body
+      v2.set(0, 1, 0).addScaledVector(v1, -0.85).normalize();
+      q.setFromUnitVectors(UP, v2);
+      m.compose(v3.set(p.x, p.y + this.radiusAt(t) * 0.92, p.z), q, v4.set(1 + len * 0.3, len, 1 + len * 0.3));
       this.spikes.setMatrixAt(k, m);
+    }
+    // tail blade: two flat spikes splayed at the tip
+    const tp = this.spine[this.rings - 3];
+    for (let k = 0; k < 2; k++) {
+      v2.set(k ? 1 : -1, 0.25, -1.2).normalize();
+      q.setFromUnitVectors(UP, v2);
+      m.compose(v3.copy(tp), q, v4.set(1.6, 1.9, 0.5));
+      this.spikes.setMatrixAt(this.nSpikes + k, m);
     }
     this.spikes.instanceMatrix.needsUpdate = true;
   }
@@ -193,37 +281,69 @@ export class Dragon {
   buildHead() {
     const s = this.style;
     const head = new THREE.Group();
-    const skin = mat(s.body);
-    const skull = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 0), skin);
-    skull.scale.set(0.95, 0.75, 1.25);
+    const maps = scaleMaps();
+    const skin = mat(s.body, { normalMap: maps.normal, normalScale: new THREE.Vector2(0.8, 0.8), roughnessMap: maps.rough, roughness: 1 });
+    // long wedge skull: a sphere stretched forward and flattened, then a tapering snout
+    const skullGeo = new THREE.SphereGeometry(0.62, 18, 12);
+    skullGeo.scale(0.95, 0.72, 1.25);
+    const skull = new THREE.Mesh(skullGeo, skin);
     head.add(skull);
-    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.48, 1.7, 6), skin);
-    snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, -0.05, 1.15);
-    snout.scale.set(1, 1, 0.75);
+    const snoutGeo = new THREE.CylinderGeometry(0.2, 0.46, 1.9, 12, 1);
+    snoutGeo.rotateX(Math.PI / 2);
+    snoutGeo.scale(1, 0.62, 1);
+    const snout = new THREE.Mesh(snoutGeo, skin);
+    snout.position.set(0, -0.08, 1.2);
     head.add(snout);
-    // lower jaw on a hinge
-    this.jawPivot = new THREE.Group();
-    this.jawPivot.position.set(0, -0.32, 0.25);
-    const jaw = new THREE.Mesh(new THREE.ConeGeometry(0.38, 1.6, 5), mat(s.belly));
-    jaw.rotation.x = Math.PI / 2;
-    jaw.position.set(0, -0.05, 0.85);
-    jaw.scale.set(1, 0.6, 1);
-    this.jawPivot.add(jaw);
-    head.add(this.jawPivot);
-    // horns swept back
-    const hornMat = mat(s.horn, { roughness: 0.35 });
+    // heavy brow ridges over the eyes
+    const browMat = mat(new THREE.Color(s.body).multiplyScalar(0.8));
     for (const side of [-1, 1]) {
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.7, 5), hornMat);
-      horn.position.set(side * 0.38, 0.45, -0.55);
-      horn.rotation.set(-2.1, 0, side * 0.35);
-      head.add(horn);
-      const horn2 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.9, 4), hornMat);
-      horn2.position.set(side * 0.55, 0.1, -0.45);
-      horn2.rotation.set(-1.9, 0, side * 0.9);
-      head.add(horn2);
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshStandardMaterial({ color: s.eye, emissive: s.eye, emissiveIntensity: 3 }));
-      eye.position.set(side * 0.42, 0.18, 0.45);
+      const brow = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1.2, 6), browMat);
+      brow.rotation.set(-Math.PI / 2 - 0.2, 0, side * 0.2);
+      brow.position.set(side * 0.34, 0.3, 0.45);
+      head.add(brow);
+    }
+    // lower jaw on a hinge, with a row of teeth
+    this.jawPivot = new THREE.Group();
+    this.jawPivot.position.set(0, -0.32, 0.2);
+    const jawGeo = new THREE.CylinderGeometry(0.14, 0.38, 1.8, 10, 1);
+    jawGeo.rotateX(Math.PI / 2);
+    jawGeo.scale(1, 0.45, 1);
+    const jaw = new THREE.Mesh(jawGeo, mat(s.belly));
+    jaw.position.set(0, -0.02, 0.92);
+    this.jawPivot.add(jaw);
+    const toothMat = mat('#d8d0c0', { roughness: 0.35 });
+    const toothGeo = new THREE.ConeGeometry(0.045, 0.2, 4);
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 6; k++) {
+        const t = k / 5;
+        const up = new THREE.Mesh(toothGeo, toothMat);
+        up.position.set(side * (0.32 - t * 0.17), -0.3, 0.55 + t * 1.25);
+        up.rotation.x = Math.PI;
+        head.add(up);
+        const low = new THREE.Mesh(toothGeo, toothMat);
+        low.position.set(side * (0.26 - t * 0.13), 0.08, 0.3 + t * 1.2);
+        this.jawPivot.add(low);
+      }
+    }
+    head.add(this.jawPivot);
+    // a crown of curved horns, swept back
+    const hornMat = mat(s.horn, { roughness: 0.38, metalness: 0.05 });
+    const crown = [
+      [0.36, 0.38, -0.35, 2.4, 0.15, 0.55, -0.35, 0.25],
+      [0.5, 0.18, -0.25, 1.5, 0.1, 0.45, -0.9, 0.5],
+      [0.18, 0.48, -0.5, 1.2, 0.08, 0.5, -0.15, 0.1],
+      [0.55, -0.12, -0.05, 0.9, 0.07, 0.3, -1.3, 0.8],
+    ];
+    for (const side of [-1, 1]) {
+      for (const [x, y, z, len, rad, curl, tilt, splay] of crown) {
+        const horn = new THREE.Mesh(hornGeometry(len, rad, curl), hornMat);
+        horn.position.set(side * x, y, z);
+        horn.rotation.set(tilt, 0, side * -splay);
+        head.add(horn);
+      }
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), new THREE.MeshStandardMaterial({ color: s.eye, emissive: s.eye, emissiveIntensity: 4 }));
+      eye.position.set(side * 0.38, 0.15, 0.55);
+      eye.scale.set(1, 0.6, 1.3);
       head.add(eye);
     }
     // a glow in the throat when breathing
@@ -231,7 +351,7 @@ export class Dragon {
     this.mouthGlow.position.set(0, -0.25, 1.4);
     head.add(this.mouthGlow);
     this.mouth = new THREE.Object3D();
-    this.mouth.position.set(0, -0.2, 2.0);
+    this.mouth.position.set(0, -0.2, 2.1);
     head.add(this.mouth);
     this.head = head;
     this.model.add(head);
@@ -253,11 +373,16 @@ export class Dragon {
     this.wings = [];
     const sp = s.span;
     const lengths = { hum: 2.3 * sp, fore: 2.9 * sp, fingers: [4.4, 5.2, 4.6, 3.5].map((x) => x * sp) };
-    const boneMat = mat(s.bone, { roughness: 0.6 });
-    const memMat = new THREE.MeshStandardMaterial({ color: s.wing, side: THREE.DoubleSide, flatShading: true, roughness: 0.65, metalness: 0, emissive: new THREE.Color(s.wing), emissiveIntensity: 0.35 });
+    const boneMat = mat(s.bone, { roughness: 0.55 });
+    // the membrane is dark leather; light coming through it glows a deep red (or the style's membrane colour)
+    const memMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(s.wing).multiplyScalar(0.7), side: THREE.DoubleSide, roughness: 0.85, metalness: 0, emissive: new THREE.Color(s.membrane || s.wing), emissiveIntensity: 0.12 });
     this.wingMat = memMat;
+    // fixed, per-dragon tears in the trailing edge
+    let seed = (s.body.length * 9301 + Math.floor(this.time * 1000)) % 233280;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    this.tears = Array.from({ length: 12 }, () => ({ k: 0.15 + rnd() * 0.45, j: (rnd() - 0.5) * 0.25 }));
     for (const side of [-1, 1]) {
-      const pts = 13; // fan centre (wrist) + 12 rim points
+      const pts = 21; // fan centre (wrist) + 20 rim points
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts * 3), 3).setUsage(THREE.DynamicDrawUsage));
       const idx = [];
@@ -274,9 +399,16 @@ export class Dragon {
         this.model.add(bone);
         bones.push(bone);
       }
-      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.6, 4), mat(s.horn));
+      const clawMat = mat(s.horn, { roughness: 0.4 });
+      const claw = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.75, 6), clawMat);
       this.model.add(claw);
-      this.wings.push({ side, membrane, bones, claw, lengths });
+      const tipClaws = [];
+      for (let f = 0; f < 4; f++) {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.5, 5), clawMat);
+        this.model.add(c);
+        tipClaws.push(c);
+      }
+      this.wings.push({ side, membrane, bones, claw, tipClaws, lengths });
     }
   }
 
@@ -293,7 +425,7 @@ export class Dragon {
     const ph = this.flap;
     const up = THREE.MathUtils.lerp(0.22 + 0.72 * Math.cos(ph), 0.16 + 0.05 * Math.sin(this.time * 1.3), glide);
     const spread = THREE.MathUtils.lerp(0.72 + 0.28 * Math.sin(ph), 1, glide);
-    const shoulderI = 5, hipI = 11;
+    const shoulderI = 8, hipI = 19; // spine rings (of 40)
     for (const w of this.wings) {
       const sg = w.side;
       const sp = this.spine[shoulderI];
@@ -316,9 +448,20 @@ export class Dragon {
       const hp = this.spine[hipI];
       const H = new THREE.Vector3(hp.x + sg * this.radiusAt(hipI / (this.rings - 1)) * 0.6, hp.y + 0.2, hp.z);
       // rim: tip0, scallop, tip1, scallop, tip2, scallop, tip3, scallop-to-hip, hip, shoulder, elbow, (leading edge)
-      const scallop = (a, b, k = 0.28) => a.clone().lerp(b, 0.5).lerp(W, k);
-      const rim = [tips[0], scallop(tips[0], tips[1]), tips[1], scallop(tips[1], tips[2]), tips[2], scallop(tips[2], tips[3]), tips[3],
-        scallop(tips[3], H, 0.2), H, S.clone().lerp(H, 0.5).setY(S.y * 0.7 + H.y * 0.3), S, E];
+      // the trailing edge between fingers sags toward the wrist and is torn into ragged points
+      let tear = 0;
+      const ragged = (a, b) => {
+        const out = [];
+        for (const f of [0.28, 0.5, 0.72]) {
+          const t = this.tears[tear++ % this.tears.length];
+          const sag = Math.sin(f * Math.PI) * t.k;
+          out.push(a.clone().lerp(b, f + t.j * 0.3).lerp(W, sag));
+        }
+        return out;
+      };
+      const rim = [tips[0], ...ragged(tips[0], tips[1]), tips[1], ...ragged(tips[1], tips[2]), tips[2], ...ragged(tips[2], tips[3]), tips[3],
+        tips[3].clone().lerp(H, 0.35).lerp(W, 0.25), tips[3].clone().lerp(H, 0.7).lerp(W, 0.15),
+        H, S.clone().lerp(H, 0.5).setY(S.y * 0.7 + H.y * 0.3), S, E];
       const arr = w.membrane.geometry.attributes.position.array;
       arr[0] = W.x; arr[1] = W.y; arr[2] = W.z;
       rim.forEach((p, k) => { arr[(k + 1) * 3] = p.x; arr[(k + 1) * 3 + 1] = p.y; arr[(k + 1) * 3 + 2] = p.z; });
@@ -328,6 +471,12 @@ export class Dragon {
       for (let f = 0; f < 4; f++) this.placeBone(w.bones[2 + f], W, tips[f]);
       w.claw.position.copy(W);
       w.claw.quaternion.setFromUnitVectors(UP, v1.copy(D).addScaledVector(UP, 0.6).normalize());
+      for (let f = 0; f < 4; f++) {
+        // hooked claw at each finger tip, curling back and down
+        v1.subVectors(tips[f], W).normalize();
+        w.tipClaws[f].position.copy(tips[f]);
+        w.tipClaws[f].quaternion.setFromUnitVectors(UP, v1.addScaledVector(BACK, 0.6).add(v2.set(0, -0.5, 0)).normalize());
+      }
     }
   }
 
@@ -335,20 +484,30 @@ export class Dragon {
   buildLegs() {
     const s = this.style;
     this.legs = [];
-    const legMat = mat(s.body);
-    const clawMat = mat(s.horn);
-    const pairs = s.wyvern ? [11] : [6, 11];
-    for (const i of pairs) {
+    const maps = scaleMaps();
+    const legMat = mat(s.body, { normalMap: maps.normal, roughnessMap: maps.rough, roughness: 1 });
+    const clawMat = mat(s.horn, { roughness: 0.4 });
+    const pairs = s.wyvern ? [[19, 1]] : [[9, 0.7], [19, 1]];
+    for (const [i, size] of pairs) {
       for (const side of [-1, 1]) {
         const leg = new THREE.Group();
-        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.2, 1.3, 5), legMat);
-        thigh.position.y = -0.55;
-        thigh.rotation.x = 0.9;
+        leg.scale.setScalar(size);
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.9, 4, 10), legMat);
+        thigh.position.set(0, -0.45, -0.15);
+        thigh.rotation.x = 0.7;
         leg.add(thigh);
-        const foot = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.7, 4), clawMat);
-        foot.position.set(0, -1.0, -0.65);
-        foot.rotation.x = 2.2;
-        leg.add(foot);
+        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.9, 4, 8), legMat);
+        shin.position.set(0, -1.05, -0.7);
+        shin.rotation.x = -0.5;
+        leg.add(shin);
+        // three forward toes and a back spur, tucked up in flight
+        for (let k = 0; k < 4; k++) {
+          const toe = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.55, 5), clawMat);
+          const back = k === 3;
+          toe.position.set(back ? 0 : (k - 1) * 0.13, -1.45, back ? -0.95 : -1.0);
+          toe.rotation.x = back ? 0.6 : 2.4;
+          leg.add(toe);
+        }
         this.model.add(leg);
         this.legs.push({ leg, i, side });
       }
@@ -391,8 +550,8 @@ export class Dragon {
       l.leg.position.set(p.x + l.side * r * 0.65, p.y - r * 0.55, p.z);
     }
     if (this.rider) {
-      const p = this.spine[4];
-      this.rider.position.set(p.x, p.y + this.radiusAt(4 / (this.rings - 1)) * 0.85, p.z);
+      const p = this.spine[7];
+      this.rider.position.set(p.x, p.y + this.radiusAt(7 / (this.rings - 1)) * 0.85, p.z);
       this.cape.rotation.x = 1.15 + Math.sin(this.time * 9) * 0.12;
     }
     if (this.hurt > 0) {

@@ -128,7 +128,9 @@ test('telemetry reads a breath-heavy, high-flying, dodging player correctly', ()
 });
 
 // ---------------------------------------------------------------- world/player/effects stand-ins
-const world = { collide: () => ({ hit: false }), seaLevel: -160 };
+// a lumpy stand-in valley: hills up to ~60 and a mountain wall far out
+const ground = (x, z) => 20 + 40 * Math.sin(x * 0.01) * Math.cos(z * 0.013) + Math.max(0, Math.hypot(x, z) - 600) * 0.5;
+const world = { collide: () => ({ hit: false }), ground, seaLevel: 0 };
 const effects = { breath() {}, explosion() {}, wound() {}, trail() {}, sparks: { emit() {} } };
 const scene = { add() {}, remove() {} };
 
@@ -153,7 +155,7 @@ test('every rule-director plan for every act spawns cleanly, within budget, with
       assert.equal(enemies.length, expected, `act ${act} wave ${wave}`);
       for (const e of enemies) {
         assert.ok(Number.isFinite(e.pos.x) && Number.isFinite(e.pos.y));
-        assert.ok(e.pos.y > world.seaLevel, 'never spawned inside the storm');
+        if (e.kind !== 'tower') assert.ok(e.pos.y > ground(e.pos.x, e.pos.z) + 10, `${e.kind} never spawned in the ground`);
         if (e.kind !== 'airship' && e.kind !== 'tower') {
           const g = plan.groups.find((x) => x.type === e.kind);
           assert.ok(plan.groups.some((x) => x.type === e.kind && x.behavior === e.behavior), `${e.kind} kept a planned behaviour (${g && g.behavior})`);
@@ -165,9 +167,12 @@ test('every rule-director plan for every act spawns cleanly, within budget, with
 
 test('approach directions put enemies where the plan says (above / below / behind)', () => {
   const p = makePlayer();
+  p.pos.y = 220; // high above the valley, so there is room below for an ambush
   const mk = (approach) => spawnWave({ groups: [{ type: 'wyvern', count: 1, formation: 'swarm', approach, behavior: 'aggressive' }] }, { act: 1, player: p, world, scene, islands, rand: () => 0.5 })[0];
-  assert.ok(mk('above').pos.y > p.pos.y + 100);
-  assert.ok(mk('below').pos.y < p.pos.y - 60);
+  assert.ok(mk('above').pos.y > p.pos.y + 50);
+  const low = mk('below');
+  assert.ok(low.pos.y > ground(low.pos.x, low.pos.z) + 40, 'an ambush from below still clears the ground');
+  assert.ok(low.pos.y < p.pos.y - 60);
   assert.ok(mk('behind').pos.z < p.pos.z - 200); // player faces +Z
   assert.ok(mk('front').pos.z > p.pos.z + 200);
 });

@@ -5,7 +5,8 @@ import { Input } from './engine/input.js';
 import { Audio } from './engine/audio.js';
 import { Atmosphere } from './world/sky.js';
 import { Clouds } from './world/clouds.js';
-import { Archipelago } from './world/islands.js';
+import { Valley } from './world/terrain.js';
+import { loadAssets } from './world/assets.js';
 import { Effects, setParticleScale } from './fx/particles.js';
 import { Hud } from './ui/hud.js';
 import { Screens } from './ui/screens.js';
@@ -28,7 +29,7 @@ const sys = {
   scene,
   atmos: new Atmosphere(scene, view.renderer),
   clouds: new Clouds(scene),
-  arch: new Archipelago(scene),
+  valley: new Valley(scene),
   effects: new Effects(scene, view.q),
   input: new Input($('#game'), uiRoot),
   hud: new Hud(uiRoot),
@@ -41,6 +42,15 @@ window.addEventListener('resize', () => setParticleScale(view));
 
 const game = new Game(sys);
 game.startAct = Number(params.get('act')) || 1; // dev/testing only
+// the HDR skies and terrain scans (~33 MB) load once, before the first world is built
+sys.screens.loading('Raising the mountains…');
+try {
+  await loadAssets(view.renderer, (p) => sys.screens.loading(`Raising the mountains… ${Math.round(p * 100)}%`));
+} catch (err) {
+  console.error('Asset load failed', err);
+  sys.screens.loading('Could not load the world art. Check that the server is running, then reload.');
+  throw err;
+}
 game.buildWorld(1, 7);
 const { screens, hud, input, audio, ai } = sys;
 input.invertY = store.get('ember.invert', false);

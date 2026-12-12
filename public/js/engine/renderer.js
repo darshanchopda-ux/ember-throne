@@ -8,9 +8,9 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GradeShader, GRADES } from '../fx/grade.js';
 
 export const QUALITY = {
-  low: { pixelRatio: 1, shadows: false, shadowSize: 0, bloom: false, msaa: 0, clouds: 50, trees: 0.4, particles: 0.5 },
-  medium: { pixelRatio: 1.25, shadows: true, shadowSize: 1024, bloom: true, msaa: 2, clouds: 90, trees: 0.7, particles: 0.75 },
-  high: { pixelRatio: 1.5, shadows: true, shadowSize: 2048, bloom: true, msaa: 4, clouds: 140, trees: 1, particles: 1 },
+  low: { terrainSegs: 160, pixelRatio: 1, shadows: false, shadowSize: 0, bloom: false, msaa: 0, clouds: 50, trees: 0.4, particles: 0.5 },
+  medium: { terrainSegs: 320, pixelRatio: 1.25, shadows: true, shadowSize: 1024, bloom: true, msaa: 2, clouds: 90, trees: 0.7, particles: 0.75 },
+  high: { terrainSegs: 480, pixelRatio: 1.5, shadows: true, shadowSize: 2048, bloom: true, msaa: 4, clouds: 140, trees: 1, particles: 1 },
 };
 
 export function detectQuality() {

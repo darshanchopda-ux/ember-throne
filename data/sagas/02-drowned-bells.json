@@ -2,7 +2,7 @@
   "id": "drowned-bells",
   "realm": {
     "name": "Myrr of the Hundred Bells",
-    "description": "Myrr drowned three hundred years ago, and only its mountaintops still stand above the cloud sea, every one crowned with a bell tower. The Bell Queen, Ilse Marrowind, ruled from Bellhaven until nine days ago, when she was found floating in her own baptismal pool. Hierarch Senna Vey declared it the judgement of the Drowned God and lifted the crown out of the water with her own hands."
+    "description": "Myrr drowned three hundred years ago, and only its mountaintops still stand above the sea of mist, every one crowned with a bell tower. The Bell Queen, Ilse Marrowind, ruled from Bellhaven until nine days ago, when she was found floating in her own baptismal pool. Hierarch Senna Vey declared it the judgement of the Drowned God and lifted the crown out of the water with her own hands."
   },
   "usurper": {
     "name": "Senna Vey",
@@ -137,7 +137,7 @@
       "act": 5,
       "title": "The Drowned Cathedral",
       "island": "The Drowned Cathedral",
-      "intro": "The Cathedral's spires rise out of the cloud sea where the old capital drowned, and every bell in it is ringing for you. Senna Vey waits at the altar with the Bell Queen's crown and a congregation of wings. She has prayed for this. So have you.",
+      "intro": "The Cathedral's spires rise out of the sea of mist where the old capital drowned, and every bell in it is ringing for you. Senna Vey waits at the altar with the Bell Queen's crown and a congregation of wings. She has prayed for this. So have you.",
       "bossName": "Senna Vey",
       "bossTitle": "Voice of the Drowned God"
     }
@@ -196,7 +196,7 @@
     }
   ],
   "epilogues": {
-    "win": "The Drowned Cathedral's bells fall silent one by one as Penitence sinks into the cloud sea with the Hierarch still praying in the saddle. Isaura is crowned on the Cathedral steps, alone and by her own hand, and her first law forbids any priest to touch the crown again. Myrr rebuilds. The bell that would have rung for the traitor is melted down, and nobody asks what into. You are offered lands, titles and a seat on the council; you take the seat, and you never again sit with your back to a door.",
+    "win": "The Drowned Cathedral's bells fall silent one by one as Penitence sinks into the sea of mist with the Hierarch still praying in the saddle. Isaura is crowned on the Cathedral steps, alone and by her own hand, and her first law forbids any priest to touch the crown again. Myrr rebuilds. The bell that would have rung for the traitor is melted down, and nobody asks what into. You are offered lands, titles and a seat on the council; you take the seat, and you never again sit with your back to a door.",
     "lose": "The bells ring for a full day after you fall, and the faithful say it was the Drowned God laughing. Senna Vey anoints herself queen of Myrr in the Bell Queen's crown, and the old houses are offered a choice between penitence and the deep. Most choose penitence. Your name is read aloud in every chapel once a year, as a warning of what pride does to the faithful."
   },
   "betrayals": {

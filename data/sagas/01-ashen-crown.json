@@ -2,7 +2,7 @@
   "id": "ashen-crown",
   "realm": {
     "name": "Caerth Above the Clouds",
-    "description": "Forty peaks stand out of a cloud sea that never lifts, and whoever holds the Ember Throne on Mount Hesk holds the eyries, the dragons and everything else. Queen Ysmay Vantrell held it for twenty years. Eleven days ago she was found at the foot of the Throne with her own ring-knife in her back, and by nightfall her Lord Protector had crowned himself."
+    "description": "Forty peaks stand out of a sea of mist that never lifts, and whoever holds the Ember Throne on Mount Hesk holds the eyries, the dragons and everything else. Queen Ysmay Vantrell held it for twenty years. Eleven days ago she was found at the foot of the Throne with her own ring-knife in her back, and by nightfall her Lord Protector had crowned himself."
   },
   "usurper": {
     "name": "Orrin Malgrave",
@@ -196,7 +196,7 @@
     }
   ],
   "epilogues": {
-    "win": "Orrin Malgrave falls through the cloud sea with Sorrowmaw's last fire still in her throat, and for the space of a breath the Ember Throne is empty. Aldric takes it. He takes it as a king who has learned exactly what a circle is worth, and he never again lets anyone stand at his right hand. The lanterns burn on Hesk Spire every winter after, one fewer than before, and nobody speaks the name of the one that was put out. You won Caerth. You will be a long time forgiving it.",
+    "win": "Orrin Malgrave falls through the sea of mist with Sorrowmaw's last fire still in her throat, and for the space of a breath the Ember Throne is empty. Aldric takes it. He takes it as a king who has learned exactly what a circle is worth, and he never again lets anyone stand at his right hand. The lanterns burn on Hesk Spire every winter after, one fewer than before, and nobody speaks the name of the one that was put out. You won Caerth. You will be a long time forgiving it.",
     "lose": "You fall the way the queen fell: from a great height, with someone you trusted watching. Orrin Malgrave is crowned a second time on Mount Hesk, quietly and with excellent manners, and every house in Caerth kneels before the season turns. Your saddle is hung in the Gallowcrag eyrie as a lesson. It is a lesson the realm learns very well."
   },
   "betrayals": {

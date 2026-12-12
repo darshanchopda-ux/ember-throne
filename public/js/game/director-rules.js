@@ -218,7 +218,7 @@ const COUNTERS = {
     moves: ['dive_charge', 'summon_adds'], adds: 'wyvern',
   },
   highFlyer: {
-    tactic: 'Cloud Sea Ambush',
+    tactic: 'Treeline Ambush',
     build: (p) => [G('wyvern', p * 0.6, 'scatter', 'clouds', 'ambush'), G('spitter', p * 0.4, 'line', 'below', 'kite')],
     moves: ['cloud_ambush', 'fireball_volley'], adds: 'wyvern',
   },
@@ -321,8 +321,8 @@ const TEXT = {
   },
   highFlyer: {
     analysis: [
-      'The rider spends the fight high above the cloud sea. Wyverns wait in the clouds and strike from below, where a high flyer never looks.',
-      'Altitude habit: high. The counter comes from beneath, out of the cloud sea, into their blind belly.',
+      'The rider spends the fight high above the valley. Wyverns wait in the forest and strike from below, where a high flyer never looks.',
+      'Altitude habit: high. The counter comes from beneath, out of the trees, into their blind belly.',
       'They trust height to keep them safe. This wave rises out of the clouds underneath them.',
     ],
     usurper: [
@@ -339,7 +339,7 @@ const TEXT = {
   lowFlyer: {
     analysis: [
       'The rider hugs the cloud tops and the island walls. This wave drops from above in a steep diving vee.',
-      'Altitude habit: low. Pinned against the cloud sea, they have nowhere to go when the dive comes from overhead.',
+      'Altitude habit: low. Pinned against the treetops, they have nowhere to go when the dive comes from overhead.',
       'Skimming low for cover leaves the sky above them empty. This wave fills it.',
     ],
     usurper: [

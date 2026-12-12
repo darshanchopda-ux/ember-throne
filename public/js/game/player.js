@@ -10,7 +10,7 @@ export const PLAYER = {
   flameDrain: 0.26, flameRegen: 0.2,
   fireballCooldown: 0.6,
   dodgeTime: 0.55, dodgeCooldown: 1.1, dodgeImpulse: 34,
-  ceiling: 300, arena: 950,
+  ceiling: 380, arena: 950,
 };
 
 const FWD = new THREE.Vector3();
@@ -121,12 +121,12 @@ export class Player {
 
     // world limits: ceiling, the storm below, the edge of the arena
     this.warn = '';
-    if (this.pos.y > PLAYER.ceiling) { this.pos.y = PLAYER.ceiling; this.pitch = Math.min(this.pitch, 0); this.warn = 'The air is too thin up here.'; }
-    if (this.pos.y < world.seaLevel + 30) {
-      this.warn = 'The storm below is tearing at you. Climb!';
-      this.pitch = Math.min(PLAYER.maxPitch, this.pitch + dt * 1.4);
-      ev.stormDamage = 18 * dt;
-      if (this.pos.y < world.seaLevel + 5) this.pos.y = world.seaLevel + 5;
+    const groundHere = world.ground ? world.ground(this.pos.x, this.pos.z) : world.seaLevel;
+    const ceiling = Math.max(PLAYER.ceiling, groundHere + 90); // you can always clear the mountains
+    if (this.pos.y > ceiling) { this.pos.y = ceiling; this.pitch = Math.min(this.pitch, 0); this.warn = 'The air is too thin up here.'; }
+    if (this.pos.y < groundHere + 12) {
+      this.warn = 'Pull up!';
+      this.pitch = Math.min(PLAYER.maxPitch, this.pitch + dt * 1.6);
     }
     const horiz = Math.hypot(this.pos.x, this.pos.z);
     if (horiz > PLAYER.arena) {

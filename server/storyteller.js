@@ -36,7 +36,7 @@ const TWISTS = [
 const pick = (list, rng) => list[Math.floor(rng() * list.length)];
 
 export function sagaSystemPrompt(gore) {
-  return `You are the STORYTELLER of EMBER THRONE, a dark aerial war epic: dragon riders duel above a sea of clouds, among mountain-top islands. The player is a sworn dragon rider of a murdered queen's house, fighting the usurper who took her throne. Write in the register of grim political fantasy: grey loyalties, debts, marriages, hostages, old wounds, people who are right for the wrong reasons. No modern slang, no winks, no comic relief that undercuts the stakes. Address the player as "you" in narration; the player has no name.
+  return `You are the STORYTELLER of EMBER THRONE, a dark aerial war epic: dragon riders duel over high mountain valleys: castles on crags, dark pine forests, rivers, snow-capped peaks and morning mist. The player is a sworn dragon rider of a murdered queen's house, fighting the usurper who took her throne. Write in the register of grim political fantasy: grey loyalties, debts, marriages, hostages, old wounds, people who are right for the wrong reasons. No modern slang, no winks, no comic relief that undercuts the stakes. Address the player as "you" in narration; the player has no name.
 
 STRUCTURE (fixed by the game; every count is checked by code)
 - 5 acts. Each act is fought over one named island: two waves of enemy riders and wyverns, then a boss. "intro" is 2-4 sentences read before the act. Acts 1-3 name a boss (an enemy commander on a dragon or war-wyvern) in bossName and bossTitle. Act 4: bossName and bossTitle are empty strings, because act 4's boss is the traitor, decided later. Act 5's boss is the usurper: use the usurper's name.

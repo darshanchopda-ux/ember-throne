@@ -14,7 +14,7 @@ server-side and has an offline equivalent, so the game is always playable. Share
 * Enemy types (cost in wave budget): `wyvern` 1 (fast melee biter), `spitter` 1.5 (ranged wyvern, acid bolts), `elite` 3
   (armoured wyvern lieutenant), `airship` 5 (slow gunship, ballista volleys, high HP), `tower` 3 (static ballista on an island top).
 * Formations: `swarm` `vee` `ring` `line` `scatter`.
-* Approaches: `front` `behind` `left` `right` `above` `below` `clouds` (rise out of the cloud sea).
+* Approaches: `front` `behind` `left` `right` `above` `below` `clouds` (rise out of the forest and valley mist below).
 * Behaviours: `aggressive` (chase and bite) `kite` (hold range and shoot) `flank` (circle to the player's side/back)
   `ambush` (wait hidden, then strike) `guard` (stay near an airship/boss).
 * Wave budget by act: 1: 6, 2: 9, 3: 12, 4: 14, 5: 16 points. 1-4 groups per wave, count 1-12 per group, towers max 3 per wave.

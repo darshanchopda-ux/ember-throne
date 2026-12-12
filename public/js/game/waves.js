@@ -4,7 +4,7 @@ import { createEnemy } from '../actors/enemies.js';
 
 const HP_SCALE = { 1: 1, 2: 1.15, 3: 1.3, 4: 1.45, 5: 1.6 };
 
-function approachPoint(approach, player, seaLevel, rand) {
+function approachPoint(approach, player, ground, rand) {
   const p = player.pos.clone();
   const f = new THREE.Vector3(player.forward.x, 0, player.forward.z).normalize();
   const r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
@@ -13,9 +13,9 @@ function approachPoint(approach, player, seaLevel, rand) {
     case 'behind': return p.addScaledVector(f, -d).setY(p.y + 10);
     case 'left': return p.addScaledVector(r, -d).addScaledVector(f, 60).setY(p.y + 15);
     case 'right': return p.addScaledVector(r, d).addScaledVector(f, 60).setY(p.y + 15);
-    case 'above': return p.addScaledVector(f, d * 0.6).setY(Math.min(280, p.y + 150));
-    case 'below': return p.addScaledVector(f, d * 0.6).setY(Math.max(seaLevel + 50, p.y - 120));
-    case 'clouds': return p.addScaledVector(f, d * 0.4).setY(seaLevel + 20);
+    case 'above': return p.addScaledVector(f, d * 0.6).setY(Math.min(400, p.y + 150));
+    case 'below': return p.addScaledVector(f, d * 0.6).setY(Math.max(ground(p.x, p.z) + 50, p.y - 120));
+    case 'clouds': return p.addScaledVector(f, d * 0.4).setY(ground(p.x, p.z) + 28); // up out of the mist and the trees
     case 'front':
     default: return p.addScaledVector(f, d).setY(p.y + 20);
   }
@@ -38,7 +38,7 @@ export function spawnWave(plan, { act, player, world, scene, islands, colors, ra
   const usedSpots = new Set();
   const hpScale = HP_SCALE[act] || 1;
   for (const g of plan.groups || []) {
-    const anchorPoint = approachPoint(g.approach, player, world.seaLevel, rand);
+    const anchorPoint = approachPoint(g.approach, player, world.ground, rand);
     const facing = new THREE.Vector3().subVectors(player.pos, anchorPoint).normalize();
     for (let i = 0; i < g.count; i++) {
       let spot = null;
@@ -55,11 +55,12 @@ export function spawnWave(plan, { act, player, world, scene, islands, colors, ra
         e.place(spot);
       } else if (g.type === 'airship') {
         const pos = anchorPoint.clone().add(new THREE.Vector3((i - (g.count - 1) / 2) * 70, 0, i * 30));
-        pos.y = THREE.MathUtils.clamp(pos.y, world.seaLevel + 70, 220);
+        const gy = world.ground(pos.x, pos.z);
+        pos.y = THREE.MathUtils.clamp(pos.y, gy + 70, gy + 240);
         e.place(pos);
       } else {
         const pos = anchorPoint.clone().add(formationOffset(g.formation, i, g.count, rand));
-        pos.y = Math.max(pos.y, world.seaLevel + 15);
+        pos.y = Math.max(pos.y, world.ground(pos.x, pos.z) + 25);
         e.place(pos, facing);
       }
       scene.add(e.object);

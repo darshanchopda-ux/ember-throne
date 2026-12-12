@@ -1,6 +1,6 @@
 # Ember Throne
 
-**Ride a dragon through a war of five floating isles. One of your own will betray you, and the AI decides who.**
+**Ride a dragon through a war of five realms. One of your own will betray you, and the AI decides who.**
 
 Aerial dragon-rider combat in a Game-of-Thrones-style saga. You fly, breathe fire and hurl fireballs at wyverns, acid
 spitters, war-airships, ballista towers and boss dragons. Between battles you make choices about your inner circle; at the
@@ -12,8 +12,14 @@ Two AI roles make every war different:
 * **The war director** watches how you fight (breath vs fireballs, accuracy, altitude, dodging, what hurts you) and builds each
   next wave and each boss's three-phase battle plan to counter you, taunting you about what you actually did.
 
-Everything is drawn procedurally with three.js (no model or texture files): islands, sky, clouds, the animated dragons, airships,
-towers, fire and weather. A small Node/Express server serves the game and makes every AI call; keys never reach the browser.
+The world is a mountain valley rendered with three.js: a heightfield of meadows, spruce forest, scree, cliffs and snowy peaks
+around a river (lava in the last act) and a ruined castle on a crag, lit by a real HDR sky photo per act. Terrain, cliff, snow
+and castle-stone surfaces use CC0 photo-scanned textures; the dragons, trees, castle, airships, fire and weather are generated in
+code. A small Node/Express server serves the game and makes every AI call; keys never reach the browser.
+
+**Art credits:** HDR skies (kloofendal_misty_morning, snow_field, table_mountain_1, kloppenheim_07, wasteland_clouds), textures
+(aerial_grass_rock, aerial_rocks_02, snow_field_aerial, rock_face_03, castle_wall_slates) and the rock_moss_set_01 model are
+from [Poly Haven](https://polyhaven.com), released under CC0. They live in `public/assets` (about 33 MB) and load once at start.
 
 ## Run it
 
@@ -58,7 +64,7 @@ Requires Node 20+.
   it, plus a speed bonus. Ranks: Squire, Dragonrider, Wyrmlord, Legend of the Ember Throne. High score kept in the browser.
 * **Win / lose:** clear act 5, or fall three times. Both end screens show the saga's epilogue, score, rank, stats and **Ride again**.
 * **Replay:** a new saga each run (AI-written, or the next of three hand-written ones), a traitor that depends on your choices,
-  waves built against your current habits, and a new island layout.
+  waves built against your current habits, and a new valley layout (castle site, forests, river course).
 * **Instructions:** How to play (title and pause), plus guided prompts the first time you fly.
 * **Settings:** gore (off by default; blood instead of sparks and grimmer story text), sound, invert Y, mouse steering,
   graphics quality (low / medium / high), play offline.
@@ -116,8 +122,9 @@ latency and whether the AI or the fallback produced it, and whether the saga and
 3. **Playtesting was done by an autopilot bot, not a person.** It played acts 1-3 to a loss and acts 4-5 (the betrayal, the
    traitor boss, and the victory screen), with invulnerability or direct damage used to reach the later acts quickly. Difficulty
    balance from act 3 on has not been tuned by hand.
-4. **Real phones were not tested**, only emulated viewports; frame rate on a mid-range phone is unmeasured (the medium/low quality
-   tiers cut shadows, bloom, MSAA, cloud and particle counts).
+4. **Frame rate was not measured on real hardware.** The realistic valley is tuned for a desktop or laptop demo: on high quality
+   it draws a 480x480 terrain and up to 15,000 trees (tiled so only visible tiles render). Real phones were not tested, only
+   emulated viewports; the medium/low tiers cut terrain resolution, tree count, shadows, bloom and MSAA.
 5. **The game is still playable without any AI.** That is deliberate (offline mode), but it means the AI makes the game different
    every run rather than making it possible at all.
 6. **Gore** swaps sparks for blood particles and asks the storyteller for grimmer text; the visual difference was not

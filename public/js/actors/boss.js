@@ -193,12 +193,13 @@ export class Boss {
           if (!m.hidden && m.t < m.windup + 3) {
             want.set(0, -1, 0).add(this.forward.clone().multiplyScalar(0.4));
             speed = 110;
-            if (this.pos.y < ctx.world.seaLevel + 5) { m.hidden = true; m.hideT = 0; this.object.visible = false; }
+            if (this.pos.y < ctx.world.ground(this.pos.x, this.pos.z) + 16) { m.hidden = true; m.hideT = 0; this.object.visible = false; } // gone into the forest
           } else if (m.hidden) {
             m.hideT += dt;
             if (m.hideT > 2.2) {
               // erupt from the clouds right under the player
-              this.pos.set(p.pos.x + (Math.random() - 0.5) * 30, ctx.world.seaLevel + 2, p.pos.z + (Math.random() - 0.5) * 30);
+              const ex = p.pos.x + (Math.random() - 0.5) * 30, ez = p.pos.z + (Math.random() - 0.5) * 30;
+              this.pos.set(ex, ctx.world.ground(ex, ez) + 6, ez);
               this.forward.set(0, 1, 0);
               this.object.visible = true;
               m.hidden = false;
@@ -245,7 +246,7 @@ export class Boss {
     // separation from islands and the sea
     tmp2.copy(this.pos).addScaledVector(this.forward, 40);
     if (ctx.world.collide(tmp2, 12).hit) want.y += 1.5;
-    if (!(this.move && this.move.id === 'cloud_ambush') && this.pos.y < ctx.world.seaLevel + 40) want.y += 1;
+    if (!(this.move && this.move.id === 'cloud_ambush') && this.pos.y < ctx.world.ground(this.pos.x, this.pos.z) + 40) want.y += 1;
     want.normalize();
     const ang = this.forward.angleTo(want);
     if (ang > 1e-4) {

@@ -2,6 +2,7 @@
 // Colours can exceed 1.0 so fire feeds the bloom pass.
 import * as THREE from 'three';
 import { Explosions } from './fire.js';
+import { Snowfall } from './weather.js';
 
 const VERT = /* glsl */`
 attribute float size; attribute vec4 pcolor;
@@ -187,6 +188,7 @@ export class ParticlePool {
 /** All the effect pools plus ready-made effects used across the game. */
 export class Effects {
   constructor(scene, quality) {
+    this.snow = new Snowfall(scene, Math.round(7000 * (quality.particles || 1)));
     const q = quality.particles;
     this.fire = new ParticlePool(scene, Math.round(1400 * q), { additive: true, texture: flameTexture() });
     this.smoke = new ParticlePool(scene, Math.round(900 * q), { additive: false, texture: smokeTexture() });
@@ -240,7 +242,10 @@ export class Effects {
     }
   }
 
+  setWeather(kind) { this.snow.on = kind === 'snow'; }
+
   update(dt, camera) {
+    this.snow.update(dt, camera);
     this.fire.update(dt); this.smoke.update(dt); this.sparks.update(dt); this.blood.update(dt); this.embers.update(dt);
     this.explosions.update(dt, camera);
   }

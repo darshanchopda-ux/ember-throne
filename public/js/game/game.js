@@ -19,7 +19,7 @@ const store = {
 
 export class Game {
   constructor(sys) {
-    Object.assign(this, sys); // view, scene, atmos, clouds, arch, effects, input, hud, screens, audio, ai
+    Object.assign(this, sys); // view, scene, atmos, clouds, valley, effects, input, hud, screens, audio, ai
     this.dragon = new Dragon(DRAGON_STYLES.player);
     this.scene.add(this.dragon.root);
     this.player = new Player(this.dragon);
@@ -55,9 +55,12 @@ export class Game {
   }
 
   worldApi() {
-    const arch = this.arch;
-    const clouds = this.clouds;
-    return { collide: (p, r) => arch.collide(p, r), get seaLevel() { return clouds.seaLevel; } };
+    const valley = this.valley;
+    return {
+      collide: (p, r) => valley.collide(p, r),
+      ground: (x, z) => valley.ground(x, z),
+      get seaLevel() { return 0; }, // the river; flying low is limited by the ground itself now
+    };
   }
 
   // ------------------------------------------------------------------ world
@@ -65,8 +68,9 @@ export class Game {
     const env = ENVIRONMENTS[act];
     this.env = env;
     this.atmos.apply(env, this.view.q);
-    this.islands = this.arch.build(env, seed, this.view.q);
-    this.clouds.apply(env, this.view.q, this.islands, mulberry32(seed + 3));
+    this.islands = this.valley.build(env, seed, this.view.q); // landmarks: the castle and the lookout hills
+    this.clouds.apply(env, this.view.q, this.valley, mulberry32(seed + 3));
+    this.effects.setWeather(env.specials.includes('snow') ? 'snow' : null);
     this.view.setBloom(act >= 4 ? 0.7 : 0.45, act >= 4 ? 0.8 : 0.88);
     this.view.setGrade(act);
     this.clearEnemies();
@@ -74,11 +78,12 @@ export class Game {
     this.combat.clear();
     this.audio.mood(act);
     this.lightningT = 4;
-    // the menu/story flyby circles r=170 around (0, -40): fly above every island near that circle
-    let alt = 70;
-    for (const isl of this.islands) {
-      const d = Math.abs(Math.hypot(isl.position.x, isl.position.z + 40) - 170);
-      if (d < isl.radius + 70) alt = Math.max(alt, isl.topY + 45);
+    // the menu/story flyby circles the castle: fly above everything on (and near) that circle
+    const hero = this.islands.find((f) => f.hero) || { position: new THREE.Vector3(0, 0, -40), topY: 70 };
+    this.cineCenter = hero.position.clone();
+    let alt = hero.topY + 25;
+    for (let a = 0; a < Math.PI * 2; a += 0.1) {
+      for (const rr of [150, 190, 230]) alt = Math.max(alt, this.valley.ground(hero.position.x + Math.cos(a) * rr, hero.position.z + Math.sin(a) * rr) + 45);
     }
     this.cineAlt = alt;
   }
@@ -92,7 +97,8 @@ export class Game {
 
   respawn() {
     const a = Math.random() * Math.PI * 2;
-    const pos = new THREE.Vector3(Math.cos(a) * 380, 90, Math.sin(a) * 380);
+    const pos = new THREE.Vector3(Math.cos(a) * 380, 0, Math.sin(a) * 380);
+    pos.y = Math.max(110, this.valley.ground(pos.x, pos.z) + 90);
     this.player.reset(pos, Math.atan2(-pos.x, -pos.z));
     this.player.invuln = 2.5;
     this.respawning = false;
@@ -368,16 +374,17 @@ export class Game {
     }
     this.atmos.update(dt, this.view.camera.position);
     this.clouds.update(dt, this.time, this.view.camera.position);
-    this.arch.update(dt, this.time);
+    this.valley.update(dt, this.time);
   }
 
   updateCinematic(dt) {
     // the dragon glides around the hero island while menus and story are up
-    const t = this.time * 0.12;
-    const r = 170;
+    const t = this.time * 0.1;
+    const r = 190;
     const alt = this.cineAlt || 70;
-    const pos = new THREE.Vector3(Math.cos(t) * r, alt + Math.sin(t * 2) * 8, Math.sin(t) * r - 40);
-    const ahead = new THREE.Vector3(Math.cos(t + 0.05) * r, alt, Math.sin(t + 0.05) * r - 40);
+    const c = this.cineCenter || new THREE.Vector3(0, 0, -40);
+    const pos = new THREE.Vector3(c.x + Math.cos(t) * r, alt + Math.sin(t * 2) * 8, c.z + Math.sin(t) * r);
+    const ahead = new THREE.Vector3(c.x + Math.cos(t + 0.05) * r, alt, c.z + Math.sin(t + 0.05) * r);
     this.player.pos.copy(pos);
     this.player.yaw = Math.atan2(ahead.x - pos.x, ahead.z - pos.z);
     this.player.pitch = 0;
@@ -392,7 +399,7 @@ export class Game {
     const ct = this.time * 0.05;
     const want = new THREE.Vector3().copy(pos).add(new THREE.Vector3(Math.cos(ct) * 40, 14, Math.sin(ct) * 40));
     // never let the menu camera pass through an island: climb over it instead
-    for (let k = 0; k < 8 && this.arch.collide(want, 8).hit; k++) want.y += 12;
+    for (let k = 0; k < 8 && this.valley.collide(want, 8).hit; k++) want.y += 12;
     // first cinematic frame (page load, or coming back from play): snap, don't glide in from inside an island
     if (this.cineSnap !== false) { cam.position.copy(want); this.cineSnap = false; }
     cam.position.lerp(want, 1 - Math.exp(-2 * dt));
@@ -407,7 +414,6 @@ export class Game {
     const ev = p.update(dt, inp, this.ctx.world);
     if (ev.dodged) { this.telemetry.dodge(); this.audio.play('whoosh'); }
     if (ev.hitIsland) { const d = p.damage(ev.hitIsland); if (d) this.onPlayerHurt(d, 'collision'); }
-    if (ev.stormDamage) { const d = p.damage(ev.stormDamage); if (d) this.onPlayerHurt(d, 'collision'); }
     this.combat.update(dt, this.time, inp);
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {
@@ -527,7 +533,7 @@ export class Game {
     const ep = this.saga.epilogues || {};
     this.screens.end({
       won,
-      title: won ? `${this.saga.usurper.name} has fallen` : `The war is lost on the ${['', 'first', 'second', 'third', 'fourth', 'fifth'][run.act]} isle`,
+      title: won ? `${this.saga.usurper.name} has fallen` : `The war is lost on the ${['', 'first', 'second', 'third', 'fourth', 'fifth'][run.act]} battlefield`,
       epilogue: won ? ep.win : ep.lose,
       score: run.score,
       rank: R.rankFor(run.score, won),

@@ -160,7 +160,7 @@ test('no AI: saga is bundled, betrayal is offline (most-slighted rule), director
     assert.equal(b.body.bossTitle, 'the Treaty Prince');
     const d = await post('/api/director', { act: 2, wave: 2, kind: 'wave', telemetry: { altitude: 'high' } });
     assert.equal(d.body.source, 'rules');
-    assert.equal(d.body.plan.tactic, 'Cloud Sea Ambush');
+    assert.equal(d.body.plan.tactic, 'Treeline Ambush');
     const boss = await post('/api/director', { act: 5, kind: 'boss', telemetry: tele });
     assert.equal(boss.body.plan.phases.length, 3);
   });

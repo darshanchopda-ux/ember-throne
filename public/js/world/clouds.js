@@ -1,4 +1,5 @@
-// The sea of clouds below the islands, plus billboarded cloud banks drifting among them.
+// Valley mist: billboarded banks of fog lying in the low ground and drifting slowly.
+// (The old sea-of-clouds plane is kept only for the fallback look and is hidden over the valley.)
 import * as THREE from 'three';
 
 const NOISE = /* glsl */`
@@ -107,20 +108,24 @@ export class Clouds {
     this.drift = [];
   }
 
-  get seaLevel() { return this.sea.position.y; }
+  get seaLevel() { return 0; }
 
-  apply(env, quality, islands, rand) {
+  apply(env, quality, valley, rand) {
     const u = this.seaUniforms;
     u.lit.value.set(env.clouds.lit);
     u.shade.value.set(env.clouds.shade);
     u.horizon.value.set(env.fog[0]);
     u.sunDir.value.set(...env.sunDir).normalize();
+    this.sea.visible = false;
     this.puffUniforms.lit.value.set(env.clouds.puff);
     this.puffUniforms.shade.value.set(env.clouds.shade);
-    this.puffUniforms.horizon.value.set(env.fog[0]);
+    this.puffUniforms.horizon.value.copy(valley.scene.fog ? valley.scene.fog.color : new THREE.Color(env.fog[0]));
+    this.puffUniforms.opacity.value = (env.mist ?? 0.5) * 0.55;
 
     if (this.puffs) { this.scene.remove(this.puffs); this.puffs.geometry.dispose(); this.puffs.material.dispose(); }
-    const count = quality.clouds;
+    // Billboard banks cut hard lines where they meet the terrain, so the valley's haze comes from the
+    // HDR sky and distance fog instead; the bank system stays for a future soft-particle pass.
+    const count = 0;
     const mat = new THREE.ShaderMaterial({
       vertexShader: PUFF_VERT, fragmentShader: PUFF_FRAG, uniforms: this.puffUniforms,
       transparent: true, depthWrite: false, fog: false,
@@ -129,30 +134,22 @@ export class Clouds {
     this.puffs.frustumCulled = false;
     const m = new THREE.Matrix4();
     this.drift = [];
-    for (let i = 0; i < count; i++) {
-      let x, y, z, s;
-      if (i < count * 0.4 && islands.length) {
-        // banks hugging the undersides of islands
-        const isl = islands[Math.floor(rand() * islands.length)];
-        const a = rand() * Math.PI * 2;
-        const r = isl.radius * (0.6 + rand() * 0.9);
-        x = isl.position.x + Math.cos(a) * r; z = isl.position.z + Math.sin(a) * r;
-        y = isl.position.y - isl.depth * (0.4 + rand() * 0.6);
-        s = 60 + rand() * 90;
-      } else if (i < count * 0.75) {
-        const a = rand() * Math.PI * 2;
-        const r = 150 + rand() * 900;
-        x = Math.cos(a) * r; z = Math.sin(a) * r; y = -155 + rand() * 80; s = 110 + rand() * 180;
-      } else {
-        const a = rand() * Math.PI * 2;
-        const r = 1100 + rand() * 1600;
-        x = Math.cos(a) * r; z = Math.sin(a) * r; y = -140 + rand() * 170; s = 300 + rand() * 500;
-      }
-      y = Math.max(y, this.sea.position.y + s * 0.3); // a bank dipping into the sea plane would be cut off in a hard line
-      m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(s, s * 0.55, 1));
-      this.puffs.setMatrixAt(i, m);
-      this.drift.push({ x, y, z, s, v: 1 + rand() * 3 });
+    let placed = 0;
+    for (let tries = 0; placed < count && tries < count * 40; tries++) {
+      const a = rand() * Math.PI * 2;
+      const r = Math.sqrt(rand()) * 1700;
+      const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      const g = valley.ground(x, z);
+      const low = true; // only valley-floor mist: banks against a mountainside read as stripes
+      if (low && g > 60) continue;               // mist pools in the valley floor and along the river
+      const s = low ? 260 + rand() * 300 : 380 + rand() * 420;
+      const y = low ? g + 4 + rand() * 10 : g + 30 + rand() * 90; // the rest clings to the mountainsides
+      m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(s, s * 0.25, 1));
+      this.puffs.setMatrixAt(placed, m);
+      this.drift.push({ x, y, z, s, v: 0.2 + rand() * 0.5 });
+      placed++;
     }
+    this.puffs.count = placed;
     this.puffs.instanceMatrix.needsUpdate = true;
     this.puffs.renderOrder = 5;
     this.scene.add(this.puffs);
@@ -172,8 +169,8 @@ export class Clouds {
       const i = (start + k) % n;
       const d = this.drift[i];
       d.x += d.v * 0.8;
-      if (d.x > 2800) d.x = -2800;
-      m.compose(new THREE.Vector3(d.x, d.y, d.z), new THREE.Quaternion(), new THREE.Vector3(d.s, d.s * 0.55, 1));
+      if (d.x > 1800) d.x = -1800;
+      m.compose(new THREE.Vector3(d.x, d.y, d.z), new THREE.Quaternion(), new THREE.Vector3(d.s, d.s * 0.25, 1));
       this.puffs.setMatrixAt(i, m);
     }
     this.puffs.instanceMatrix.needsUpdate = true;

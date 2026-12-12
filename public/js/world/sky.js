@@ -1,5 +1,6 @@
 // Art-directed sky dome + the light rig derived from it (hemisphere fill, sun with shadows, IBL from the sky).
 import * as THREE from 'three';
+import { assets } from './assets.js';
 
 const SKY_VERT = /* glsl */`
 varying vec3 vDir;
@@ -67,7 +68,9 @@ export class Atmosphere {
     this.sunDir = new THREE.Vector3(0, 1, 0);
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this.envRT = null;
+    this.envCache = new Map(); // act -> PMREM of its HDR photo
     this.flash = 0;
+    this.bgBase = 1;
   }
 
   apply(env, quality) {
@@ -97,14 +100,40 @@ export class Atmosphere {
     this.fogBase = env.fog[1];
     this.renderer.toneMappingExposure = env.exposure;
 
-    // Image-based lighting from the sky itself, so every PBR surface agrees with the sky colour.
-    const envScene = new THREE.Scene();
-    const domeCopy = new THREE.Mesh(this.dome.geometry, this.dome.material);
-    envScene.add(domeCopy);
-    if (this.envRT) this.envRT.dispose();
-    this.envRT = this.pmrem.fromScene(envScene, 0, 1, 4000);
-    this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = env.envIntensity;
+    const photo = env.hdr && assets.sky[env.hdr];
+    if (photo) {
+      // a real sky: the HDR photo is the background, lights the world (IBL) and sets the sun and the haze colour
+      this.dome.visible = false;
+      this.scene.background = photo.texture;
+      this.bgBase = env.skyIntensity || 1;
+      this.scene.backgroundIntensity = this.bgBase;
+      if (!this.envCache.has(env.hdr)) this.envCache.set(env.hdr, this.pmrem.fromEquirectangular(photo.texture));
+      this.scene.environment = this.envCache.get(env.hdr).texture;
+      this.scene.environmentIntensity = env.envIntensity * (env.skyIntensity || 1);
+      if (photo.sunLum > 4 && photo.sunDir.y > 0.02) {
+        this.sunDir.copy(photo.sunDir);
+        this.sunDir.y = Math.max(this.sunDir.y, 0.14); // keep shadows from stretching to infinity at dawn and dusk
+        this.sunDir.normalize();
+      }
+      // haze takes the photo's horizon colour (capped, so a low sun cannot white out the valley),
+      // unless the act asks for its own darker, art-directed haze
+      if (env.fogFromSky !== false) {
+        const hz = photo.horizon.clone().multiplyScalar(this.bgBase);
+        const lum = hz.r * 0.2126 + hz.g * 0.7152 + hz.b * 0.0722;
+        if (lum > 0.55) hz.multiplyScalar(0.55 / lum);
+        this.scene.fog.color.copy(hz);
+      }
+    } else {
+      this.dome.visible = true;
+      this.scene.background = null;
+      // Image-based lighting from the hand-made sky, so every PBR surface agrees with its colour.
+      const envScene = new THREE.Scene();
+      envScene.add(new THREE.Mesh(this.dome.geometry, this.dome.material));
+      if (this.envRT) this.envRT.dispose();
+      this.envRT = this.pmrem.fromScene(envScene, 0, 1, 4000);
+      this.scene.environment = this.envRT.texture;
+      this.scene.environmentIntensity = env.envIntensity;
+    }
   }
 
   lightning(strength = 1) {
@@ -119,5 +148,6 @@ export class Atmosphere {
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 3.5);
     this.uniforms.flash.value = this.flash * 0.6;
     this.hemi.intensity = this.hemiBase + this.flash * 2.5; // lightning lights the whole scene, not just the sky
+    if (this.scene.background) this.scene.backgroundIntensity = this.bgBase * (1 + this.flash * 2.5);
   }
 }

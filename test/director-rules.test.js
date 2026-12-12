@@ -47,7 +47,7 @@ const T = (over) => ({ ...base, ...over });
 const CASES = [
   ['closeBreath', 'Acid Screen', T({ breathShare: 0.85, avgDistance: 18 })],
   ['longRange', 'Knife Fight', T({ breathShare: 0.15, avgDistance: 90 })],
-  ['highFlyer', 'Cloud Sea Ambush', T({ altitude: 'high' })],
+  ['highFlyer', 'Treeline Ambush', T({ altitude: 'high' })],
   ['lowFlyer', 'Hammer From Above', T({ altitude: 'low' })],
   ['dodger', 'Closing Ring', T({ dodgesPerMin: 11 })],
   ['booster', 'Gauntlet Run', T({ boostShare: 0.75 })],

@@ -1,14 +1,16 @@
-// Look of each act: sky, light, fog, island palette and weather. Colours are sRGB hex.
+// Look of each act: HDR sky (see assets.js), light, fog, terrain look and weather. Colours are sRGB hex.
+// `sky` is the hand-made fallback sky, used only if the HDR photos fail to load.
 export const ENVIRONMENTS = {
   1: {
     name: 'Dawn over Highreach',
     sky: { zenith: '#3f6fb5', horizon: '#ffcf9a', ground: '#f3b48a', sun: '#ffd9a0', sunSize: 1.4, glow: 1.4, stars: 0 },
     sunDir: [0.55, 0.16, -0.82],
     hemi: ['#ffe2c4', '#5a5a8a', 0.45], sunLight: ['#ffd2a0', 3.8],
-    fog: ['#f2c8a6', 0.0004], envIntensity: 0.55, exposure: 1.0,
+    fog: ['#f2c8a6', 0.0002], envIntensity: 0.55, exposure: 1.0,
     clouds: { lit: '#fff1e2', shade: '#c99aa3', puff: '#fff4ea' },
     palette: { grass: ['#7fb04c', '#a9c25a'], rock: ['#9b7b62', '#6e5747'], under: '#4d3a39', trees: ['#2f6b3f', '#4d8a3a', '#c98a3a'] },
-    islands: 13, specials: ['crystals'],
+    specials: [], hdr: 1, skyIntensity: 1.0, mist: 0.55,
+    terrain: { tint: [1, 1, 0.98], snowLine: 340, golden: 0.55, forest: -0.08, treeTint: [1, 1, 1], stoneTint: [1, 0.97, 0.92] },
   },
   2: {
     name: 'The Emerald Spires',
@@ -18,7 +20,8 @@ export const ENVIRONMENTS = {
     fog: ['#bcdcf4', 0.00038], envIntensity: 0.7, exposure: 0.95,
     clouds: { lit: '#ffffff', shade: '#a7bfd8', puff: '#ffffff' },
     palette: { grass: ['#3fa34d', '#74c25a'], rock: ['#8d9298', '#5f656d'], under: '#3c4048', trees: ['#1f5e34', '#2f7d3a', '#5aa04a'] },
-    islands: 14, specials: ['waterfalls', 'spires'],
+    specials: ['snow'], hdr: 2, skyIntensity: 1.0, mist: 0.45,
+    terrain: { tint: [0.95, 1, 1.06], snowLine: 30, golden: 0, forest: -0.12, treeSnow: 0.85, treeTint: [0.85, 0.95, 1.0], stoneTint: [0.9, 0.95, 1.02], waterColor: '#1a2a30' },
   },
   3: {
     name: 'Sunset over Saltmere',
@@ -28,7 +31,8 @@ export const ENVIRONMENTS = {
     fog: ['#e98d72', 0.00045], envIntensity: 0.55, exposure: 1.05,
     clouds: { lit: '#ffc59a', shade: '#8a5a80', puff: '#ffd4b3' },
     palette: { grass: ['#9aa84a', '#c2a14a'], rock: ['#b07457', '#7a4e45'], under: '#4a2e3a', trees: ['#5a6b2f', '#8a7a2f', '#c25a3a'] },
-    islands: 12, specials: ['waterfalls', 'ruins'],
+    specials: [], hdr: 3, skyIntensity: 1.0, mist: 0.3,
+    terrain: { tint: [1.06, 1.0, 0.92], snowLine: 380, golden: 1.0, forest: -0.02, treeTint: [1.05, 1, 0.9], stoneTint: [1.05, 0.98, 0.9] },
   },
   4: {
     name: 'The Red Feast',
@@ -38,16 +42,18 @@ export const ENVIRONMENTS = {
     fog: ['#3a3348', 0.0009], envIntensity: 0.5, exposure: 1.15,
     clouds: { lit: '#6d6585', shade: '#1d1a28', puff: '#5a5470' },
     palette: { grass: ['#3f5a45', '#55603f'], rock: ['#56505e', '#36323c'], under: '#1f1c24', trees: ['#1f3a2c', '#2a4433', '#3d3a2a'] },
-    islands: 12, specials: ['lightning', 'ruins', 'banners'],
+    specials: ['lightning', 'banners'], hdr: 4, skyIntensity: 2.2, mist: 0.5,
+    terrain: { tint: [0.62, 0.66, 0.74], snowLine: 300, golden: 0.3, forest: -0.08, treeTint: [0.7, 0.75, 0.8], stoneTint: [0.75, 0.75, 0.82] },
   },
   5: {
     name: 'The Ember Throne',
     sky: { zenith: '#0b0710', horizon: '#5a1a1e', ground: '#1a0a0c', sun: '#ff3b2a', sunSize: 4, glow: 1.0, stars: 0.8, moon: true },
     sunDir: [-0.35, 0.28, -0.9],
     hemi: ['#a84a3a', '#140a10', 0.6], sunLight: ['#ff8a5a', 2.2],
-    fog: ['#3a1416', 0.0008], envIntensity: 0.55, exposure: 1.2,
+    fog: ['#3a1416', 0.00045], envIntensity: 0.55, exposure: 1.2,
     clouds: { lit: '#c0504a', shade: '#2a0c12', puff: '#8a3a3a' },
     palette: { grass: ['#3a2c2c', '#4a3328'], rock: ['#3e2a2a', '#241818'], under: '#140c0e', trees: ['#2a1a16', '#3a2018', '#5a2a1a'] },
-    islands: 12, specials: ['embers', 'lava', 'citadel'],
+    specials: ['embers', 'citadel'], hdr: 5, skyIntensity: 0.45, mist: 0.4, fogFromSky: false,
+    terrain: { tint: [0.9, 0.78, 0.72], snowLine: 9999, golden: 0, forest: 0.05, scorch: 0.6, water: 'lava', treeTint: [0.32, 0.27, 0.25], stoneTint: [0.55, 0.45, 0.42] },
   },
 };
