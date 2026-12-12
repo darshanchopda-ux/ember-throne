@@ -1,0 +1,284 @@
+{
+  "id": "winter-rose",
+  "realm": {
+    "name": "Hrothmar of the Frostspine",
+    "description": "Hrothmar is a spine of glacier peaks under an aurora that never sets, where the eyries are carved into blue ice and the holds count their lives in winters survived. Queen Astrid Hollin, the Winter Rose, held its peace for sixteen years. She was found in the ice garden at Rimehold, cold as her namesake, and by morning the Wolf-King's men were drinking in her hall."
+  },
+  "usurper": {
+    "name": "Skeld Ironmantle",
+    "title": "Jarl of Wolfsgate, the Wolf-King",
+    "house": "ironmantle",
+    "dragon": { "name": "Grimhowl", "color": "#3f4a55" },
+    "voice": "Loud, warm and generous with laughter, and terrible with it. Speaks plainly, likes the people he is about to kill, and means every word he says."
+  },
+  "houses": [
+    { "id": "hollin", "name": "House Hollin", "sigil": "A white rose on a frozen shield", "colors": ["#dfe6ee", "#7a1f2b"], "seat": "Rimehold" },
+    { "id": "ironmantle", "name": "House Ironmantle", "sigil": "A black wolf's head on iron grey", "colors": ["#2e3236", "#8a9199"], "seat": "Wolfsgate" },
+    { "id": "saefrid", "name": "House Saefrid", "sigil": "A golden book beneath a star", "colors": ["#3b3355", "#e8c65a"], "seat": "Starvault" },
+    { "id": "knarr", "name": "House Knarr", "sigil": "A longship prow carved as a dragon", "colors": ["#2a4d69", "#e6e1d3"], "seat": "Knarrhaven" },
+    { "id": "vale", "name": "House Vale", "sigil": "A silver needle drawing a black thread", "colors": ["#1f1f1f", "#b8b8c8"], "seat": "Quietmere" }
+  ],
+  "circle": [
+    {
+      "id": "mentor",
+      "name": "Brother Aldous Saefrid",
+      "role": "Scholar-priest of Starvault, who taught you to ride and to read",
+      "house": "saefrid",
+      "personality": "Gentle, wry and endlessly curious. Values knowledge above any crown, and says so far too often.",
+      "voice": "Soft, digressive and scholarly; quotes old books and then apologises for it.",
+      "dragon": { "name": "Inkwing", "color": "#3a3f8f" },
+      "grievance": "The Winter Rose burned Starvault's great library to keep it from the Wolf-King, and four centuries of the order's books burned with it. Skeld holds the last vault the fire missed, and promises it to Aldous alone if the war ends quickly.",
+      "foreshadow": [
+        "Aldous still smells faintly of smoke and old vellum. He says the smell never leaves a scholar who has watched books burn.",
+        "\"A crown lasts a reign. A book lasts a thousand years. Forgive me, I'm being a pedant again.\"",
+        "Aldous wears a new key on a thong around his neck: iron, wolf-headed, much too new to belong to his order."
+      ],
+      "barks": [
+        "Steady, my dear. Breathe, then strike.",
+        "Inkwing has them. Mind your left.",
+        "Splendid! Footnote that one."
+      ]
+    },
+    {
+      "id": "sibling",
+      "name": "Ragnvald Knarr",
+      "role": "Your elder brother, Jarl of Knarrhaven",
+      "house": "knarr",
+      "personality": "Proud, dutiful and generous in public, bitter in private. Rules a hold that is starving, and carries it like a stone.",
+      "voice": "Booming and formal, a lord's speech; turns cold and sarcastic when you outshine him.",
+      "dragon": { "name": "Hjaldra", "color": "#6b8f3e" },
+      "grievance": "The queen's war took Knarrhaven's ships and sons, and Ragnvald has watched its children eat bark all winter. Skeld has offered forty barges of grain on the day the circle falls.",
+      "foreshadow": [
+        "Ragnvald sends half his rations home to Knarrhaven every week. He thinks nobody has noticed how thin he has become.",
+        "\"Loyalty is a fine meal. Ask Knarrhaven how filling it is.\"",
+        "You catch Ragnvald at a spyglass, counting the grain barges moored at Wolfsgate, his lips moving."
+      ],
+      "barks": [
+        "Knarr! Knarr and the Rose!",
+        "Hold formation. I said hold!",
+        "Hjaldra, take the big one."
+      ]
+    },
+    {
+      "id": "heir",
+      "name": "Prince Eskil Hollin",
+      "role": "The Winter Rose's son, fifteen, heir to Rimehold",
+      "house": "hollin",
+      "personality": "Shy, earnest and desperate to be worthy. Idolises warriors and hates being protected.",
+      "voice": "Halting and polite, trying on grown-up words; bursts out when he is hurt.",
+      "dragon": { "name": "Frostling", "color": "#a8d8f0" },
+      "grievance": "Skeld Ironmantle has sent Eskil proof of what his mother hid: Skeld is his true father. A boy can love his dead mother and still want his living father to be proud of him.",
+      "foreshadow": [
+        "Eskil studies Skeld's war-banners with an expression that is not quite hatred.",
+        "\"Was my mother ever... did she love anyone? Before she was queen? I just wondered.\"",
+        "Eskil has started fighting left-handed, like the Wolf-King. He says it's for practice."
+      ],
+      "barks": [
+        "I can do this! Watch me!",
+        "Frostling, with me!",
+        "Did I do it right? I did it right!"
+      ]
+    },
+    {
+      "id": "spymaster",
+      "name": "Lady Sigrun Vale",
+      "role": "The Quiet Needle, mistress of whispers to the Winter Rose",
+      "house": "vale",
+      "personality": "Cold, exact and honest in the way ledgers are honest. Keeps an account of every life the war spends.",
+      "voice": "Low and level; speaks in numbers and conditions, never in feelings.",
+      "dragon": { "name": "Hush", "color": "#6e5a7e" },
+      "grievance": "By Sigrun's ledger the rebellion has been losing since the first snow. She will not let Hrothmar bleed to death for a lost cause, and Skeld has promised amnesty to every house that yields by midwinter.",
+      "foreshadow": [
+        "Sigrun's ledger has a column headed 'Projected', and the numbers in it only ever go down.",
+        "\"Courage is a rounding error, rider. I prefer arithmetic.\"",
+        "A Wolfsgate courier leaves Quietmere at dawn. Sigrun says he was delivering fish."
+      ],
+      "barks": [
+        "Six enemies. Now four. Continue.",
+        "Hush is on your wing. Do not waste her.",
+        "Losses acceptable so far. Keep them that way."
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "act": 1,
+      "title": "Thaw of Wolves",
+      "island": "Rimehold Teeth",
+      "intro": "The Winter Rose is dead in her ice garden, and Jarl Skeld Ironmantle calls his seizure of Rimehold a rescue. His wyvern-packs now hunt the loyal riders through the ice teeth above the hold, and the aurora lights them all the way in. Show him the Rose still has thorns.",
+      "bossName": "Gunnhild Ash-Eye",
+      "bossTitle": "Packmother of the Wolfsgate Wyverns"
+    },
+    {
+      "act": 2,
+      "title": "Barges of Wolfsgate",
+      "island": "Wolfsgate Narrows",
+      "intro": "Skeld feeds his army with grain barges floated through the Wolfsgate Narrows under airship guard, while the loyal holds go hungry. Ragnvald wants those barges. So does Sigrun, for different reasons. Either way, the gunships must burn first.",
+      "bossName": "Captain Orm Haldane",
+      "bossTitle": "Master of the Iron Barges"
+    },
+    {
+      "act": 3,
+      "title": "Starvault",
+      "island": "Starvault",
+      "intro": "Ironmantle riders have occupied the ruins of Starvault, where the queen burned the great library, and they are digging. Aldous goes quiet whenever anyone asks what is left down there to find. Drive them out before they find it.",
+      "bossName": "Ulfar Skeldsson",
+      "bossTitle": "the Wolf-King's Firstborn"
+    },
+    {
+      "act": 4,
+      "title": "Midwinter Mead",
+      "island": "Quietmere",
+      "intro": "Midwinter, the longest night. Sigrun opens Quietmere's mead hall to every loyal house, and Eskil will sit the high seat for the first time. For one night the circle drinks to the Winter Rose as if she were still alive. Someone at the table has been counting the hours.",
+      "bossName": "",
+      "bossTitle": ""
+    },
+    {
+      "act": 5,
+      "title": "The Wolf's Throne",
+      "island": "Rimehold",
+      "intro": "Back to Rimehold, where it began, under an aurora so bright it casts shadows. Skeld Ironmantle has taken the Winter Rose's throne, her hall and a claim on her son, and now he wants the sky as well. He waits for you in the open, laughing, as he does everything.",
+      "bossName": "Skeld Ironmantle",
+      "bossTitle": "the Wolf-King of Hrothmar"
+    }
+  ],
+  "interludes": [
+    {
+      "after": 1,
+      "lines": [
+        { "speaker": "narrator", "text": "In Gunnhild Ash-Eye's eyrie, under a ledge of blue ice, you find her clutch: nine wyvern eggs, still warm." },
+        { "speaker": "sibling", "text": "The free traders at Knarrhaven pay for wyvern eggs in grain. Nine eggs is a winter of bread for my people. Nobody there has eaten bread since autumn." },
+        { "speaker": "heir", "text": "Or they could be mine. My own wing, raised from the shell, answering to Hollin and not to anybody's jarl. Mother had her own wing at my age." },
+        { "speaker": "spymaster", "text": "Nine wyverns eat as much as forty soldiers and will not fly for two years. I note it for the record." },
+        { "speaker": "mentor", "text": "Whatever you decide, decide it kindly. It's a hard winter for everyone." }
+      ],
+      "choice": {
+        "prompt": "Who gets Gunnhild's clutch?",
+        "options": [
+          { "label": "Sell the eggs for Knarrhaven's grain.", "favors": "sibling", "slights": "heir" },
+          { "label": "Give them to Eskil to raise his own wing.", "favors": "heir", "slights": "sibling" }
+        ]
+      }
+    },
+    {
+      "after": 2,
+      "lines": [
+        { "speaker": "narrator", "text": "Three of Skeld's grain barges are yours, wallowing in the Narrows while their gunships burn around them. Enough grain to carry one hold through the winter. One." },
+        { "speaker": "sibling", "text": "Knarrhaven. You know it has to be Knarrhaven. They are our people. They were your people too, once." },
+        { "speaker": "spymaster", "text": "Vale and Saefrid are deciding whether to stay loyal. Grain in their storehouses is worth three hundred riders by spring. Grain in Knarrhaven is worth gratitude. I cannot spend gratitude." },
+        { "speaker": "sibling", "text": "Spoken like someone who has never watched a child eat bark." },
+        { "speaker": "spymaster", "text": "I have watched it, Ragnvald. I wrote it down. That is the difference between us." }
+      ],
+      "choice": {
+        "prompt": "Where do the Wolfsgate barges go?",
+        "options": [
+          { "label": "To the wavering houses. Buy their riders.", "favors": "spymaster", "slights": "sibling" },
+          { "label": "Home to Knarrhaven. Feed our people.", "favors": "sibling", "slights": "spymaster" }
+        ]
+      }
+    },
+    {
+      "after": 3,
+      "lines": [
+        { "speaker": "narrator", "text": "Beneath the ash of Starvault the Ironmantle diggers had broken into a sealed vault: two chambers, one of books, one of Hollin royal records. Skeld's main host is a day away." },
+        { "speaker": "mentor", "text": "One day. Give me one day and a few strong backs, and I can carry out the best of four hundred years. She burned the rest. Don't make me watch it twice." },
+        { "speaker": "heir", "text": "The records chamber has my mother's letters. Everything she wrote before she was queen. I want to know who she was. I want to know... things." },
+        { "speaker": "spymaster", "text": "Skeld arrives tomorrow. Whatever we leave, he reads. Burn it, as she did. It was the correct decision the first time." },
+        { "speaker": "narrator", "text": "When Sigrun says the word 'burn', Aldous touches the iron key at his throat, and does not seem to know that he does it." }
+      ],
+      "choice": {
+        "prompt": "What becomes of the Starvault vault?",
+        "options": [
+          { "label": "Burn it all, as the queen did. Leave Skeld nothing.", "favors": "spymaster", "slights": "mentor" },
+          { "label": "Give Aldous the day to save the books.", "favors": "mentor", "slights": "heir" }
+        ]
+      }
+    }
+  ],
+  "epilogues": {
+    "win": "Grimhowl falls out of the aurora like a stone, and the Wolf-King goes down laughing, because that is how he did everything. Eskil is crowned in Rimehold's ice garden where his mother died, and he never once asks aloud whose son he is; it is the first truly royal thing he does. The holds eat that winter. The circle never sits at one table again. When the thaw comes you fly out alone to the place where the betrayer fell, and you are surprised to find that you have brought a rose.",
+    "lose": "You fall into the cloud sea under the brightest aurora in living memory, and the skalds of Wolfsgate make a song of it within the week. It is a good song. Skeld Ironmantle has it sung at every feast for the rest of his long reign, and he always stands for the last verse, because he liked you. Hrothmar learns to howl."
+  },
+  "betrayals": {
+    "mentor": {
+      "motive": "Skeld holds the last vault of Starvault's books and promised it to Aldous alone if the war ended quickly. Aldous decided four centuries of knowledge outweigh one reign, and one rider.",
+      "bossTitle": "Keeper of the Last Vault",
+      "lines": [
+        { "speaker": "narrator", "text": "Midwinter Mead at Quietmere. Brother Aldous has brought a book to the feast, which he has never done before, and he reads from it while everyone else drinks." },
+        { "speaker": "mentor", "text": "'And the king said: burn it, so that it cannot be used against us.' The Annals of Rime, volume nine. The last copy. I carried it out of the queen's fire with my own hands." },
+        { "speaker": "mentor", "text": "I loved her, you know. Everyone did. But she burned four hundred years to win one winter, and she still lost." },
+        { "speaker": "narrator", "text": "He draws out the iron key that hangs at his throat. Wolf-headed. You have watched him touch it a hundred times." },
+        { "speaker": "mentor", "text": "Skeld has the last vault. Thirty thousand books the fire missed. He has promised me all of it, the day this war ends. So I am ending it." },
+        { "speaker": "sibling", "text": "You'd sell us for a library, priest?" },
+        { "speaker": "mentor", "text": "For the library, Ragnvald. There is only one left. Forgive me. I'm being a pedant again." },
+        { "speaker": "narrator", "text": "The mead hall doors give way to Ironmantle axes, and Inkwing comes down out of the aurora, dark as spilled ink, to carry her rider away." },
+        { "speaker": "mentor", "text": "Come, then, my best student. One last lesson. Do try to take notes." }
+      ],
+      "taunts": [
+        "You always rushed your turns. I wrote it in your margins.",
+        "A crown lasts a reign, my dear. I am thinking further ahead.",
+        "One last lesson. Pay attention this time."
+      ]
+    },
+    "sibling": {
+      "motive": "Knarrhaven is starving. Ragnvald rules it and has buried its children all winter; Skeld offered forty grain barges the day the circle falls, and Ragnvald chose his people over his sibling.",
+      "bossTitle": "the Grain Jarl",
+      "lines": [
+        { "speaker": "narrator", "text": "Midwinter Mead at Quietmere. Ragnvald is thinner than you have ever seen him, and he pushes his plate away untouched, as he has every night this winter." },
+        { "speaker": "sibling", "text": "Eat, all of you. Go on. There is enough on this table to feed Knarrhaven for a week. I counted." },
+        { "speaker": "narrator", "text": "You remember him at the spyglass, counting the barges moored at Wolfsgate, his lips moving." },
+        { "speaker": "sibling", "text": "Forty-one dead since the first snow. Children, mostly. Loyalty is a fine meal. I've been serving it to them all winter." },
+        { "speaker": "heir", "text": "My lord Ragnvald, my mother would never have..." },
+        { "speaker": "sibling", "text": "Your mother took our ships and our sons and sent back a letter of thanks. Skeld sent grain. Forty barges, the moment you all go down." },
+        { "speaker": "narrator", "text": "A horn answers from the dark outside: Ironmantle riders, already over the walls. Hjaldra drops onto the mead hall roof and the timbers groan." },
+        { "speaker": "sibling", "text": "Don't look at me like that. You were chosen. I was left behind to keep them alive. I am keeping them alive." },
+        { "speaker": "sibling", "text": "Come on, then! Knarr against Knarr! Let's see whether the queen chose right." }
+      ],
+      "taunts": [
+        "Forty barges of grain for one rider. Cheap at the price.",
+        "You got the queen. I got the funerals.",
+        "Knarr against Knarr. Father would be so proud."
+      ]
+    },
+    "heir": {
+      "motive": "Skeld Ironmantle is Eskil's true father, and he has the proof. Eskil chose the living father who wants him over the dead mother who lied, and over a circle that would only ever keep him safe.",
+      "bossTitle": "the Wolf's Son",
+      "lines": [
+        { "speaker": "narrator", "text": "Midwinter Mead at Quietmere. Eskil sits the high seat for the first time, and his hands shake on the armrests. He has fought left-handed all week." },
+        { "speaker": "heir", "text": "I have something to say. I practised it. Please let me say all of it." },
+        { "speaker": "heir", "text": "My mother loved someone before she was queen. Skeld Ironmantle. He sent me her letters, in her own hand. I'd know it anywhere. He is my father." },
+        { "speaker": "spymaster", "text": "Your Highness, letters can be forged. I would know." },
+        { "speaker": "heir", "text": "They aren't forged. You all knew. Didn't you? Everyone always knows everything, and nobody ever tells me!" },
+        { "speaker": "narrator", "text": "You think of the war-banners he used to stare at, and how the look on his face was never quite hatred." },
+        { "speaker": "heir", "text": "He wants me. Not to protect. Not to keep safe in a tower. He wants me at his side. He says I fly just like him." },
+        { "speaker": "narrator", "text": "Ironmantle horns sound below the walls, almost gently. Frostling glides to the high window like a shard of ice, and Eskil climbs onto the sill." },
+        { "speaker": "heir", "text": "I'm sorry. I'm sorry. Don't follow me. Please don't follow me." }
+      ],
+      "taunts": [
+        "Father says you're the best. So I have to beat the best.",
+        "Stop holding back! I'm not a child!",
+        "Did I do it right? Tell me I did it right!"
+      ]
+    },
+    "spymaster": {
+      "motive": "By Sigrun's ledger the rebellion has been losing since the first snow. Skeld offered amnesty to every house that yields by midwinter, and Sigrun ended the war on the best terms remaining: the circle.",
+      "bossTitle": "the Quiet Needle",
+      "lines": [
+        { "speaker": "narrator", "text": "Midwinter Mead at Quietmere, in Sigrun Vale's own hall. She does not drink. Her ledger lies open beside her plate, as it always does." },
+        { "speaker": "spymaster", "text": "Before the toasts, a short report. Four hundred and twelve riders lost since the Winter Rose died. Projected losses to take Rimehold: six hundred. Projected chance of success: poor." },
+        { "speaker": "spymaster", "text": "The Wolf-King has offered amnesty to every house that yields by midwinter. It is midwinter. I have yielded on behalf of mine, and on behalf of this table." },
+        { "speaker": "mentor", "text": "Sigrun. You can't simply... we are people, not columns!" },
+        { "speaker": "spymaster", "text": "You are both, Brother. That is the whole difficulty." },
+        { "speaker": "narrator", "text": "You remember the courier who left Quietmere at dawn with his 'fish'. You remember the column headed 'Projected', and how its numbers only ever went down." },
+        { "speaker": "spymaster", "text": "Courage is a rounding error, rider. I will not let Hrothmar bleed out so that one of you can become a song." },
+        { "speaker": "narrator", "text": "The hall doors are unbarred from the inside. Ironmantle axes fill the doorway, and over the lake Hush unfolds out of the dark without a sound." },
+        { "speaker": "spymaster", "text": "Yield, and you live. Follow me, and I will have to record you." }
+      ],
+      "taunts": [
+        "Three of your shots in ten land. I have been counting.",
+        "Your survival odds are poor. I can show you the arithmetic.",
+        "One more entry in the ledger. I will write it neatly."
+      ]
+    }
+  }
+}

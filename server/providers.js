@@ -1,8 +1,8 @@
-// OpenAI-compatible provider adapter. Lets ALIBI run on free tiers and local models
+// OpenAI-compatible provider adapter. Lets Ember Throne run on free tiers and local models
 // (Google Gemini's OpenAI-compatible endpoint, Groq, OpenRouter ":free" models, Ollama, LM Studio, ...).
 //
 // It exposes the same tiny surface the rest of the server already uses, `client.messages.create(params, opts)`,
-// and returns an Anthropic-shaped response, so ai.js / judge.js / caseGen.js do not care which vendor is behind it.
+// and returns an Anthropic-shaped response, so the storyteller and director do not care which vendor is behind it.
 
 /** Pull one JSON object out of whatever a model returned (fences, <think> blocks, chatter around it). */
 export function extractJson(raw) {
@@ -45,7 +45,7 @@ export function createOpenAICompatClient({ baseURL, apiKey = '', jsonMode = 'obj
           stream: false,
         };
         if (jsonMode === 'object') body.response_format = { type: 'json_object' };
-        else if (jsonMode === 'schema' && schema) body.response_format = { type: 'json_schema', json_schema: { name: 'alibi', schema, strict: true } };
+        else if (jsonMode === 'schema' && schema) body.response_format = { type: 'json_schema', json_schema: { name: 'ember', schema, strict: true } };
         if (reasoningEffort) body.reasoning_effort = reasoningEffort;
 
         const headers = { 'content-type': 'application/json' };

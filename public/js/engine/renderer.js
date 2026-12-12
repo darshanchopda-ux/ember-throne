@@ -65,6 +65,7 @@ export class View {
     this.camera.aspect = w / h;
     // keep the horizontal field of view sensible in portrait on phones
     this.camera.fov = w < h ? 78 : 62;
+    this.camera.userData.baseFov = this.camera.fov;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
     if (this.composer) {

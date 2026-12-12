@@ -1,0 +1,507 @@
+// The game: run -> 5 acts -> (story, 2 waves, boss, result, interlude). Owns the frame loop's gameplay half.
+import * as THREE from 'three';
+import * as R from './rules.js';
+import { Player, ChaseCamera } from './player.js';
+import { Combat } from './combat.js';
+import { Telemetry } from './telemetry.js';
+import { spawnWave } from './waves.js';
+import { Boss } from '../actors/boss.js';
+import { Dragon, DRAGON_STYLES } from '../actors/dragon.js';
+import { ENVIRONMENTS } from '../world/environments.js';
+import { mulberry32 } from '../engine/noise.js';
+
+const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } },
+};
+
+export class Game {
+  constructor(sys) {
+    Object.assign(this, sys); // view, scene, atmos, clouds, arch, effects, input, hud, screens, audio, ai
+    this.dragon = new Dragon(DRAGON_STYLES.player);
+    this.scene.add(this.dragon.root);
+    this.player = new Player(this.dragon);
+    this.chase = new ChaseCamera(this.view.camera);
+    this.telemetry = new Telemetry();
+    this.enemies = [];
+    this.boss = null;
+    this.state = 'title';
+    this.time = 0;
+    this.gore = store.get('ember.gore', false);
+    this.effects.gore = this.gore;
+    this.combat = new Combat(this.scene, this.effects, {
+      onKill: (e, w) => this.onKill(e, w),
+      onHit: () => {},
+      onPlayerHurt: (amt, src) => this.onPlayerHurt(amt, src),
+      sound: (n) => this.audio.play(n),
+    });
+    this.ctx = {
+      dt: 0, time: 0, player: this.player, enemies: this.enemies, world: this.worldApi(), effects: this.effects,
+      combat: this.combat, telemetry: this.telemetry,
+      hooks: {
+        bossCallout: (b, text) => { this.hud.callout(text); this.audio.play('roar'); },
+        bossPhase: (b, i) => this.onBossPhase(b, i),
+        shake: (a) => this.chase.shake(a),
+      },
+      spawnAdds: (group) => this.spawnGroup(group),
+    };
+    this.combat.setContext(this.ctx);
+    this.stageResolve = null;
+    this.lastDirector = null;
+  }
+
+  worldApi() {
+    const arch = this.arch;
+    const clouds = this.clouds;
+    return { collide: (p, r) => arch.collide(p, r), get seaLevel() { return clouds.seaLevel; } };
+  }
+
+  // ------------------------------------------------------------------ world
+  buildWorld(act, seed) {
+    const env = ENVIRONMENTS[act];
+    this.env = env;
+    this.atmos.apply(env, this.view.q);
+    this.islands = this.arch.build(env, seed, this.view.q);
+    this.clouds.apply(env, this.view.q, this.islands, mulberry32(seed + 3));
+    this.view.setBloom(act >= 4 ? 0.75 : 0.55, act >= 4 ? 0.75 : 0.82);
+    this.clearEnemies();
+    this.effects.clear();
+    this.combat.clear();
+    this.audio.mood(act);
+    this.lightningT = 4;
+  }
+
+  clearEnemies() {
+    for (const e of this.enemies) { this.scene.remove(e.object); e.dispose(); }
+    this.enemies.length = 0;
+    this.boss = null;
+    this.hud.setBoss(null);
+  }
+
+  respawn() {
+    const a = Math.random() * Math.PI * 2;
+    const pos = new THREE.Vector3(Math.cos(a) * 380, 90, Math.sin(a) * 380);
+    this.player.reset(pos, Math.atan2(-pos.x, -pos.z));
+    this.player.invuln = 2.5;
+    this.dragon.root.visible = true;
+    this.chase.first = true;
+  }
+
+  // ------------------------------------------------------------------ the run
+  async startRun() {
+    this.audio.start();
+    this.run = R.newRun();
+    this.choices = [];
+    this.betrayal = null;
+    this.betrayalP = null;
+    this.seed = Math.floor(Math.random() * 1e9);
+    this.screens.loading(this.ai.live ? 'The storyteller is writing your saga…' : 'Unrolling an old saga…');
+    const last = store.get('ember.lastSaga', null);
+    const { saga, source } = await this.ai.saga({ gore: this.gore, exclude: last ? [last] : [] });
+    this.saga = saga;
+    this.sagaSource = source;
+    store.set('ember.lastSaga', saga.id);
+    // dev/testing: ?act=N starts at act N with the first option taken at every earlier interlude
+    const startAct = Math.min(R.TOTAL_ACTS, Math.max(1, Math.floor(this.startAct || 1)));
+    if (startAct > 1) {
+      this.run.act = startAct;
+      for (const inter of saga.interludes) {
+        if (inter.after >= startAct) continue;
+        const o = inter.choice.options[0];
+        this.choices.push({ after: inter.after, option: 0, favors: o.favors, slights: o.slights });
+      }
+    }
+    for (let act = startAct; act <= R.TOTAL_ACTS; act++) {
+      const ok = await this.playAct(act);
+      if (!ok) break;
+    }
+    this.finish();
+  }
+
+  member(id) { return this.saga.circle.find((m) => m.id === id); }
+
+  speakerLine(l) {
+    if (!l.speaker || l.speaker === 'narrator') return { who: '', text: l.text };
+    if (l.speaker === 'usurper') return { who: this.saga.usurper.name, text: l.text, color: this.saga.usurper.dragon.color };
+    if (l.speaker === 'you' || l.speaker === 'player') return { who: 'You', text: l.text, color: '#7a1418' };
+    const m = this.member(l.speaker);
+    return m ? { who: m.name, text: l.text, color: m.dragon.color } : { who: l.speaker, text: l.text };
+  }
+
+  async playAct(act) {
+    const run = this.run;
+    this.buildWorld(act, this.seed + act * 101);
+    this.respawn();
+    this.state = 'story';
+    this.hud.show(false);
+    this.input.showTouch(false);
+    this.telemetry.reset();
+    const speaker = R.speakerForAct(act);
+    const traitor = this.betrayal ? this.betrayal.traitor : null;
+    // The very first fight is a scouting flight: the director has not seen the player yet, so it only watches.
+    let planP = act === 1
+      ? Promise.resolve({
+        source: 'rules', ms: 0,
+        plan: {
+          analysis: 'The director has not seen you fight yet. It sends a scouting flight to learn how you fly, and every wave after this is built against what it sees.',
+          tactic: 'Scouting flight', taunt: 'Fly, little rider. Show me how you fight.',
+          groups: [{ type: 'wyvern', count: 4, formation: 'vee', approach: 'front', behavior: 'aggressive' }],
+        },
+      })
+      : this.ai.plan({ act, wave: 1, kind: 'wave', telemetry: this.telemetry.summary(), speaker, sagaId: this.saga.id, traitor });
+
+    const actInfo = this.saga.acts.find((a) => a.act === act) || { title: ENVIRONMENTS[act].name, island: '', intro: '' };
+    if (act === 4) {
+      this.screens.loading('The feast hall falls silent…');
+      this.betrayal = await (this.betrayalP || this.ai.betrayal({ saga: this.saga, choices: this.choices, gore: this.gore }));
+      await this.screens.story({ title: `Act IV: ${actInfo.title}`, lines: this.betrayal.scene.lines.map((l) => this.speakerLine(l)) });
+    } else {
+      await this.screens.story({ title: `Act ${ROMAN[act]}: ${actInfo.title}`, lines: [{ who: '', text: actInfo.intro }] });
+    }
+    await this.screens.actCard(`Act ${ROMAN[act]}`, actInfo.title, actInfo.island || ENVIRONMENTS[act].name);
+
+    this.actStart = this.time;
+    run.actStart = this.time;
+    this.state = 'play';
+    this.hud.show(true);
+    this.input.showTouch(true);
+    this.input.enabled = true;
+    this.tutorial = act === 1 && !store.get('ember.tutorialDone', false) ? { step: 0, t: 0 } : null;
+    this.hud.hint(''); // a tutorial left unfinished in act 1 must not follow the player into act 2
+    this.barkT = 14;
+
+    // two waves
+    for (let w = 1; w <= R.WAVES_PER_ACT; w++) {
+      this.hud.setAct(`Act ${ROMAN[act]} · ${actInfo.title}`, `Wave ${w} of ${R.WAVES_PER_ACT}`);
+      const res = await planP;
+      this.lastDirector = res;
+      this.nextPlanP = null;
+      this.nextPlanArgs = w < R.WAVES_PER_ACT
+        ? { act, wave: w + 1, kind: 'wave', speaker, sagaId: this.saga.id, traitor: this.betrayal && this.betrayal.traitor }
+        : { act, kind: 'boss', speaker, sagaId: this.saga.id, traitor: this.betrayal && this.betrayal.traitor };
+      this.taunt(res.plan.taunt, speaker);
+      this.waveSize = this.spawnPlan(res.plan);
+      const out = await this.stage('wave');
+      if (out === 'gameover') return false;
+      R.waveCleared(run);
+      planP = this.nextPlanP || this.ai.plan({ ...this.nextPlanArgs, telemetry: this.telemetry.summary() });
+    }
+
+    // the boss
+    this.hud.setAct(`Act ${ROMAN[act]} · ${actInfo.title}`, 'Boss');
+    const bossRes = await planP;
+    this.lastDirector = bossRes;
+    this.spawnBoss(act, bossRes.plan);
+    const out = await this.stage('boss');
+    if (out === 'gameover') return false;
+
+    // act cleared
+    this.state = 'story';
+    this.input.enabled = false;
+    this.input.showTouch(false);
+    this.hud.show(false);
+    this.audio.silenceBeds();
+    if (act === 1) { store.set('ember.tutorialDone', true); this.tutorial = null; this.hud.hint(''); }
+    const seconds = this.time - this.actStart;
+    const r = R.actCleared(run, seconds);
+    this.audio.play('win');
+    await this.screens.result({
+      kicker: `Act ${ROMAN[act]} complete`, title: actInfo.title,
+      rows: [
+        ['Act cleared', `+${(R.ACT_CLEAR_BONUS * act).toLocaleString('en-US')}`],
+        ['Never fell', r.flawless ? `+${R.FLAWLESS_BONUS.toLocaleString('en-US')}` : '—'],
+        [`Speed (${Math.round(seconds)} s)`, `+${r.speed.toLocaleString('en-US')}`],
+        ['Glory so far', run.score.toLocaleString('en-US'), 'total'],
+      ],
+    });
+    if (r.next === 'victory') return true;
+
+    // interlude with a choice after acts 1-3
+    const inter = this.saga.interludes.find((i) => i.after === act);
+    if (inter) {
+      const pick = await this.screens.story({
+        title: 'Between battles', lines: inter.lines.map((l) => this.speakerLine(l)), choice: inter.choice,
+      });
+      if (pick >= 0) {
+        const o = inter.choice.options[pick];
+        this.choices.push({ after: act, option: pick, favors: o.favors, slights: o.slights });
+        run.choices = this.choices;
+      }
+      // the betrayal is decided as soon as the last choice is made, while the player reads on
+      if (act === 3) this.betrayalP = this.ai.betrayal({ saga: this.saga, choices: this.choices, gore: this.gore });
+    }
+    return true;
+  }
+
+  stage(kind) {
+    this.stageKind = kind;
+    return new Promise((resolve) => { this.stageResolve = resolve; });
+  }
+
+  endStage(result) {
+    const r = this.stageResolve;
+    this.stageResolve = null;
+    if (r) r(result);
+  }
+
+  spawnPlan(plan) {
+    const list = spawnWave(plan, { act: this.run.act, player: this.player, world: this.ctx.world, scene: this.scene, islands: this.islands, colors: this.houseColors(), rand: Math.random });
+    this.enemies.push(...list);
+    return list.length;
+  }
+
+  spawnGroup(group) {
+    this.spawnPlan({ groups: [group] });
+  }
+
+  houseColors() {
+    const h = this.saga.houses.find((x) => x.name === this.saga.usurper.house) || this.saga.houses[0];
+    return h ? h.colors : ['#6b1e22', '#c9a24a'];
+  }
+
+  spawnBoss(act, plan) {
+    let name, title, color;
+    if (act === 4 && this.betrayal) {
+      const m = this.member(this.betrayal.traitor);
+      name = this.betrayal.bossName || (m && m.name) || 'The Traitor';
+      title = this.betrayal.bossTitle || '';
+      color = m ? m.dragon.color : '#3a3a6a';
+    } else if (act === 5) {
+      name = this.saga.usurper.name; title = this.saga.usurper.title; color = this.saga.usurper.dragon.color;
+    } else {
+      const a = this.saga.acts.find((x) => x.act === act);
+      name = (a && a.bossName) || 'The Warlord'; title = (a && a.bossTitle) || ''; color = null;
+    }
+    const boss = new Boss({ act, plan, name, title, color });
+    const f = new THREE.Vector3(this.player.forward.x, 0, this.player.forward.z).normalize();
+    boss.place(this.player.pos.clone().addScaledVector(f, 260).setY(this.player.pos.y + 40), f.clone().negate());
+    this.scene.add(boss.object);
+    this.enemies.push(boss);
+    this.boss = boss;
+    this.hud.setBoss(boss);
+    this.audio.play('roar');
+    this.taunt(plan.taunt, R.speakerForAct(act), name);
+  }
+
+  taunt(text, speaker, nameOverride) {
+    if (!text) return;
+    let who = this.saga.usurper.name, color = this.saga.usurper.dragon.color;
+    if (speaker === 'traitor' && this.betrayal) {
+      const m = this.member(this.betrayal.traitor);
+      if (m) { who = m.name; color = m.dragon.color; }
+    }
+    this.hud.say({ who: nameOverride || who, text, color, kind: 'taunt' });
+  }
+
+  onBossPhase(boss, i) {
+    const taunts = boss.act === 4 && this.betrayal ? this.betrayal.taunts : null;
+    const line = taunts && taunts[i - 1];
+    if (line) this.taunt(line, R.speakerForAct(boss.act), boss.name);
+    this.hud.callout(i === 2 ? `${boss.name} is desperate!` : `${boss.name} grows furious!`);
+    this.chase.shake(0.4);
+  }
+
+  // ------------------------------------------------------------------ events
+  onKill(e, weapon) {
+    const points = R.addKill(this.run, e.kind);
+    this.hud.popPoints(points, this.run.combo.mult);
+    this.audio.play(e.kind === 'boss' ? 'roar' : 'kill');
+    if (e.kind === 'boss') { this.hud.callout(`${e.name} falls!`, 2600); this.chase.shake(1); }
+  }
+
+  onPlayerHurt(amount, source) {
+    this.telemetry.hurt(source, amount);
+    this.run.stats.damageTaken += amount;
+    this.hud.hurt(amount);
+    this.chase.shake(Math.min(0.6, amount / 30));
+    this.audio.play('hurt');
+  }
+
+  // ------------------------------------------------------------------ per frame
+  update(dt) {
+    this.time += dt;
+    this.ctx.dt = dt;
+    this.ctx.time = this.time;
+    const inp = this.input.update();
+    if (this.state === 'play') {
+      if (inp.pause) { this.pause(true); return; }
+      this.updatePlay(dt, inp);
+    } else if (this.state === 'title' || this.state === 'story') {
+      this.updateCinematic(dt);
+    }
+    // the world always lives
+    this.effects.update(dt);
+    if (this.env && this.env.specials.includes('embers')) this.effects.ambientEmbers(this.player.pos);
+    if (this.env && this.env.specials.includes('lightning')) {
+      this.lightningT -= dt;
+      if (this.lightningT <= 0) { this.atmos.lightning(1); this.audio.play('thunder'); this.lightningT = 6 + Math.random() * 9; }
+    }
+    this.atmos.update(dt, this.view.camera.position);
+    this.clouds.update(dt, this.time, this.view.camera.position);
+    this.arch.update(dt, this.time);
+  }
+
+  updateCinematic(dt) {
+    // the dragon glides around the hero island while menus and story are up
+    const t = this.time * 0.12;
+    const r = 170;
+    const pos = new THREE.Vector3(Math.cos(t) * r, 70 + Math.sin(t * 2) * 8, Math.sin(t) * r - 40);
+    const ahead = new THREE.Vector3(Math.cos(t + 0.05) * r, 70, Math.sin(t + 0.05) * r - 40);
+    this.player.pos.copy(pos);
+    this.player.yaw = Math.atan2(ahead.x - pos.x, ahead.z - pos.z);
+    this.player.pitch = 0;
+    this.player.bank = 0.35;
+    this.player.updateBasis();
+    this.player.applyToModel();
+    this.dragon.glide = 0.5;
+    this.dragon.turn = -0.3;
+    this.dragon.jaw = 0;
+    this.dragon.update(dt);
+    const cam = this.view.camera;
+    const ct = this.time * 0.05;
+    cam.position.lerp(new THREE.Vector3().copy(pos).add(new THREE.Vector3(Math.cos(ct) * 40, 14, Math.sin(ct) * 40)), 1 - Math.exp(-2 * dt));
+    cam.up.set(0, 1, 0);
+    cam.lookAt(pos);
+    this.chase.first = true;
+  }
+
+  updatePlay(dt, inp) {
+    const p = this.player;
+    const run = this.run;
+    const ev = p.update(dt, inp, this.ctx.world);
+    if (ev.dodged) { this.telemetry.dodge(); this.audio.play('whoosh'); }
+    if (ev.hitIsland) { const d = p.damage(ev.hitIsland); if (d) this.onPlayerHurt(d, 'collision'); }
+    if (ev.stormDamage) { const d = p.damage(ev.stormDamage); if (d) this.onPlayerHurt(d, 'collision'); }
+    this.combat.update(dt, this.time, inp);
+
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const e = this.enemies[i];
+      const remove = e.update(this.ctx);
+      if (remove) { this.scene.remove(e.object); e.dispose(); this.enemies.splice(i, 1); }
+    }
+    R.tickCombo(run, dt);
+
+    // telemetry
+    let nearest = Infinity, altSum = 0, n = 0;
+    for (const e of this.enemies) {
+      if (!e.alive) continue;
+      nearest = Math.min(nearest, e.pos.distanceTo(p.pos));
+      altSum += p.pos.y - e.pos.y; n++;
+    }
+    this.telemetry.sample(dt, { boosting: p.boosting, nearestEnemyDist: nearest, altitudeVsEnemies: n ? altSum / n : NaN, yawVel: p.yawVel });
+
+    // ask the director for the next plan while this wave is still being fought
+    const alive = this.enemies.filter((e) => e.alive).length;
+    if (this.stageKind === 'wave' && !this.nextPlanP && this.nextPlanArgs && alive <= Math.ceil(this.waveSize * 0.5)) {
+      this.nextPlanP = this.ai.plan({ ...this.nextPlanArgs, telemetry: this.telemetry.summary() });
+    }
+
+    // falling and respawning
+    if (!p.alive) {
+      this.dragon.root.visible = p.falling < 2.6;
+      if (p.falling > 2.4 && !this.respawning) {
+        this.respawning = true;
+        this.telemetry.died();
+        const outcome = R.loseLife(run);
+        if (outcome === 'gameover') { this.endStage('gameover'); }
+        else {
+          this.hud.callout(`Your dragon falls! ${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left`, 2200);
+          setTimeout(() => { this.respawn(); this.respawning = false; }, 900);
+        }
+      }
+    }
+
+    // stage complete?
+    if (this.stageResolve) {
+      if (this.stageKind === 'wave' && this.enemies.every((e) => !e.alive)) this.endStage('clear');
+      if (this.stageKind === 'boss' && this.boss && !this.boss.alive && this.boss.dying > 2.5) this.endStage('clear');
+    }
+
+    // ally radio chatter
+    this.barkT -= dt;
+    if (this.barkT <= 0) { this.bark(); this.barkT = 20 + Math.random() * 18; }
+    if (this.tutorial) this.updateTutorial(dt, inp);
+
+    this.audio.update(p.speed, p.breathing, p.boosting);
+    this.chase.update(dt, p);
+    this.hud.update(dt, { run, player: p, boss: this.boss, camera: this.view.camera, enemies: this.enemies, target: this.combat.target, warn: p.warn });
+  }
+
+  bark() {
+    const traitor = this.betrayal && this.betrayal.traitor;
+    const allies = this.saga.circle.filter((m) => m.id !== traitor && m.barks && m.barks.length);
+    if (!allies.length) return;
+    const m = allies[Math.floor(Math.random() * allies.length)];
+    this.hud.say({ who: m.name, text: m.barks[Math.floor(Math.random() * m.barks.length)], color: m.dragon.color, kind: 'ally' });
+  }
+
+  updateTutorial(dt, inp) {
+    const t = this.tutorial;
+    const touch = this.input.isTouch;
+    const steps = [
+      { text: touch ? 'Drag on the left side of the screen to steer.' : 'Point the mouse where you want to fly (or use W A S D).', done: () => Math.abs(inp.steerX) > 0.3 || Math.abs(inp.steerY) > 0.3 },
+      { text: touch ? 'Hold FIRE to breathe fire.' : 'Hold the left mouse button to breathe fire.', done: () => inp.fire },
+      { text: touch ? 'Tap BLAST to hurl a fireball at the bracketed target.' : 'Right click (or F) to hurl a fireball at the bracketed target.', done: () => inp.fireball },
+      { text: touch ? 'Tap ROLL to dodge. You cannot be hurt mid-roll.' : 'Press Space to barrel-roll. You cannot be hurt mid-roll.', done: () => inp.dodge },
+      { text: touch ? 'Hold BOOST to fly faster.' : 'Hold Shift to boost.', done: () => inp.boost },
+    ];
+    const s = steps[t.step];
+    if (!s) { this.hud.hint(''); this.tutorial = null; store.set('ember.tutorialDone', true); return; }
+    this.hud.hint(s.text);
+    t.t += dt;
+    if (s.done() && t.t > 0.8) { t.step += 1; t.t = 0; this.audio.play('ui'); }
+  }
+
+  pause(on) {
+    if (on) {
+      if (this.state !== 'play') return;
+      this.state = 'paused';
+      this.input.enabled = false;
+      this.audio.silenceBeds();
+      this.screens.show('pause');
+    } else if (this.state === 'paused') {
+      this.state = 'play';
+      this.input.enabled = true;
+      this.screens.hideAll();
+    }
+  }
+
+  quit() {
+    this.endStage('gameover');
+    this.run.over = true;
+    this.quitting = true;
+  }
+
+  finish() {
+    this.state = 'title';
+    this.input.enabled = false;
+    this.input.showTouch(false);
+    this.hud.show(false);
+    this.audio.silenceBeds();
+    this.clearEnemies();
+    if (this.quitting) { this.quitting = false; this.onQuit(); return; }
+    const run = this.run;
+    const won = run.won;
+    const prev = store.get('ember.high', 0);
+    if (run.score > prev) store.set('ember.high', run.score);
+    this.audio.play(won ? 'win' : 'lose');
+    const ep = this.saga.epilogues || {};
+    this.screens.end({
+      won,
+      title: won ? `${this.saga.usurper.name} has fallen` : `The war is lost on the ${['', 'first', 'second', 'third', 'fourth', 'fifth'][run.act]} isle`,
+      epilogue: won ? ep.win : ep.lose,
+      score: run.score,
+      rank: R.rankFor(run.score, won),
+      high: run.score > prev ? 'A new record of glory!' : `Highest glory: ${Math.max(prev, run.score).toLocaleString('en-US')}`,
+      stats: [
+        ['Acts cleared', `${won ? 5 : run.act - 1} of 5`],
+        ['Beasts slain', run.stats.kills],
+        ['Bosses felled', run.stats.bosses],
+        ['Times you fell', run.stats.deaths],
+        ['Best combo', `x${run.stats.bestCombo}`],
+        ['Traitor', this.betrayal ? (this.member(this.betrayal.traitor) || {}).name || '—' : 'not yet revealed'],
+      ],
+    });
+  }
+}

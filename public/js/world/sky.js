@@ -20,7 +20,7 @@ void main() {
   vec3 col = h > 0.0 ? mix(horizon, zenith, pow(clamp(h, 0.0, 1.0), 0.5)) : mix(horizon, ground, pow(clamp(-h, 0.0, 1.0), 0.35));
   float sd = max(dot(d, normalize(sunDir)), 0.0);
   // disc + two-layer glow
-  col += sunColor * (smoothstep(1.0 - 0.0009 * sunSize, 1.0 - 0.0006 * sunSize, sd) * 8.0 * (1.0 - moon) + pow(sd, 10.0) * glow * 0.55 + pow(sd, 3.0) * glow * 0.18);
+  col += sunColor * (smoothstep(1.0 - 0.0009 * sunSize, 1.0 - 0.0006 * sunSize, sd) * 4.0 * (1.0 - moon) + pow(sd, 12.0) * glow * 0.35 + pow(sd, 3.0) * glow * 0.12);
   // blood moon
   if (moon > 0.5) {
     float m = smoothstep(0.99895, 0.9992, sd);

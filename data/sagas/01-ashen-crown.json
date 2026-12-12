@@ -1,0 +1,281 @@
+{
+  "id": "ashen-crown",
+  "realm": {
+    "name": "Caerth Above the Clouds",
+    "description": "Forty peaks stand out of a cloud sea that never lifts, and whoever holds the Ember Throne on Mount Hesk holds the eyries, the dragons and everything else. Queen Ysmay Vantrell held it for twenty years. Eleven days ago she was found at the foot of the Throne with her own ring-knife in her back, and by nightfall her Lord Protector had crowned himself."
+  },
+  "usurper": {
+    "name": "Orrin Malgrave",
+    "title": "Lord Protector, the Self-Crowned",
+    "house": "malgrave",
+    "dragon": { "name": "Sorrowmaw", "color": "#8c1c13" },
+    "voice": "Soft, courteous and patient. Never raises his voice. Speaks of murder as housekeeping and of mercy as a ledger entry he may yet approve."
+  },
+  "houses": [
+    { "id": "vantrell", "name": "House Vantrell", "sigil": "A silver lantern held in a dragon's claw", "colors": ["#1b2a4a", "#c9ced6"], "seat": "Hesk Spire" },
+    { "id": "malgrave", "name": "House Malgrave", "sigil": "A black gauntlet closed around a flame", "colors": ["#2b0f0f", "#b3261e"], "seat": "Gallowcrag" },
+    { "id": "dunmore", "name": "House Dunmore", "sigil": "A white ram on a green field", "colors": ["#4a6b3a", "#e8e2d0"], "seat": "The Fold" },
+    { "id": "ostry", "name": "House Ostry", "sigil": "A coiled eel inside a ring of salt", "colors": ["#0f4c5c", "#d4a017"], "seat": "Saltmarrow" },
+    { "id": "ferrand", "name": "House Ferrand", "sigil": "Two crossed hammers over an anvil", "colors": ["#5b4636", "#e0a96d"], "seat": "Anvil Rock" }
+  ],
+  "circle": [
+    {
+      "id": "mentor",
+      "name": "Ser Hadrik Dunmore",
+      "role": "Master of the Eyrie, your old riding master",
+      "house": "dunmore",
+      "personality": "Gruff, scarred and devout in the old way. Drinks to sleep. Would die for you and has never once said so.",
+      "voice": "Clipped soldier's cadence. Short sentences. Calls you 'rider', never your name.",
+      "dragon": { "name": "Old Thessaly", "color": "#8f9a5c" },
+      "grievance": "Orrin Malgrave holds Hadrik's only son, Bram, alive in the Gallowcrag oubliette, and has promised to return him whole on the day Hadrik delivers you.",
+      "foreshadow": [
+        "Hadrik turns a small knotted cloth over and over in his fingers, and pockets it the moment he sees you looking.",
+        "\"Every man has a price, rider. Pray to whatever you like that they never learn mine.\"",
+        "Hadrik asks the spymaster, far too casually, which cells at Gallowcrag sit above the waterline."
+      ],
+      "barks": [
+        "Tighter, rider! Fly like I taught you!",
+        "Thessaly sees them. Break high, now!",
+        "Good. Again. Don't you dare get proud."
+      ]
+    },
+    {
+      "id": "sibling",
+      "name": "Corra Ferrand",
+      "role": "Your twin sister, second rider of House Ferrand",
+      "house": "ferrand",
+      "personality": "Brilliant, restless, funny until she isn't. Has spent her whole life one step behind you and pretends not to count.",
+      "voice": "Quick and teasing, all half-smiles; goes flat and quiet when she means it.",
+      "dragon": { "name": "Kestrel", "color": "#d9822b" },
+      "grievance": "Your father gave you the queen's oath-ring and the better dragon, and Corra has been second since the hour you were born. Orrin has offered her Anvil Rock, House Ferrand itself, and the right to be first at last.",
+      "foreshadow": [
+        "\"Funny, isn't it? They always cheer the name they learned first.\"",
+        "Corra has stopped wearing the Vantrell lantern on her cloak. She says the clasp broke.",
+        "You glimpse a letter in Corra's hand addressed to 'the Lady of Anvil Rock'. She feeds it to a brazier before you can read further."
+      ],
+      "barks": [
+        "Try to keep up, twin!",
+        "Mine! ...Fine, yours. Again.",
+        "Left side's clear. You're welcome."
+      ]
+    },
+    {
+      "id": "heir",
+      "name": "Prince Aldric Vantrell",
+      "role": "The murdered queen's son, sixteen, the cause's crown-in-waiting",
+      "house": "vantrell",
+      "personality": "Grave, clever and terrified of becoming a puppet. Watches everyone. Trusts no one who is useful to him.",
+      "voice": "Formal and careful, a boy speaking a king's words; slips into bitterness when he is tired.",
+      "dragon": { "name": "Lanternfall", "color": "#e6d36a" },
+      "grievance": "Aldric has learned his mother meant to name his cousin heir instead of him, and suspects the circle knew. Orrin has offered him the crown by treaty: wed a Malgrave, rule in name, and hand over the riders who would rule him in fact.",
+      "foreshadow": [
+        "Aldric asks you whether a king who owes his throne to his riders is truly a king. He does not wait for an answer.",
+        "In the ashes of Aldric's brazier lies a broken seal: black wax, a closed gauntlet. Malgrave.",
+        "\"My mother trusted her riders completely. Look where it put her.\""
+      ],
+      "barks": [
+        "For my mother! For Vantrell!",
+        "Don't shield me. Kill them.",
+        "Lanternfall, burn them out of my sky!"
+      ]
+    },
+    {
+      "id": "spymaster",
+      "name": "Sabeline Ostry",
+      "role": "The Whisper of Saltmarrow, spymaster to the dead queen and now to her son",
+      "house": "ostry",
+      "personality": "Warm, maternal and endlessly patient. Knows the price of everyone in Caerth, herself included.",
+      "voice": "Gentle and amused, full of endearments ('dove', 'sweetling'); never answers a question directly.",
+      "dragon": { "name": "Brine", "color": "#2f8f83" },
+      "grievance": "Sabeline sold the queen's movements to Orrin on the night of the murder, believing he meant only to arrest her. The knife was not part of the bargain, and you are getting close to the truth.",
+      "foreshadow": [
+        "Sabeline mentions the queen's grey night-robe. Nobody ever told her what the queen was wearing when she died.",
+        "\"Guilt is a luxury, dove. I can't afford it this season.\"",
+        "Sabeline had the murder-room sealed and its servants shipped off to Saltmarrow before anyone could question them."
+      ],
+      "barks": [
+        "Three on your tail, sweetling. Do something about that.",
+        "I've read their orders. Break right.",
+        "Brine and I have you. Mostly."
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "act": 1,
+      "title": "The Lantern Gutters",
+      "island": "Hesk Shadow",
+      "intro": "Eleven days since the queen fell at the foot of the Ember Throne with her own ring-knife in her back. Orrin Malgrave's wyverns now hunt the last Vantrell riders through the broken peaks below Hesk Spire. You fly with what is left of the queen's circle. Tonight the Gallowcrag host comes to finish the work.",
+      "bossName": "Dagan Rook",
+      "bossTitle": "Wing-Captain of the Gallowcrag Host"
+    },
+    {
+      "act": 2,
+      "title": "Salt and Iron",
+      "island": "Saltmarrow Stacks",
+      "intro": "Saltmarrow's sea-stacks still fly the Ostry eel, but its harbours are full of Malgrave gunships and its lords are counting which way the wind blows. Sabeline swears they will kneel to Aldric if you break the blockade. Break it, then, and see who kneels.",
+      "bossName": "Yselde Corran",
+      "bossTitle": "Admiral of the Iron Sky-Fleet"
+    },
+    {
+      "act": 3,
+      "title": "The Fold Burns",
+      "island": "The Fold",
+      "intro": "Orrin has sent his nephew to burn the Dunmore pastures and teach the old houses what loyalty costs. Hadrik's people are scattered along the high meadows, and the smoke can be seen from three peaks away. This is your chance to show Caerth that the lantern still burns.",
+      "bossName": "Ser Kael Malgrave",
+      "bossTitle": "the Usurper's Nephew, Rider of Gutterflame"
+    },
+    {
+      "act": 4,
+      "title": "The Feast of Lanterns",
+      "island": "Hesk Spire",
+      "intro": "With the Fold held and Saltmarrow wavering, Aldric calls the loyal lords to Hesk Spire for the Feast of Lanterns, as his mother did every winter. Every lantern is lit and every cup is filled. Somewhere in the hall, someone has already decided how the night will end.",
+      "bossName": "",
+      "bossTitle": ""
+    },
+    {
+      "act": 5,
+      "title": "The Ninth Crown",
+      "island": "Mount Hesk",
+      "intro": "Mount Hesk, the Ember Throne, and the man who sits on it. Orrin Malgrave has every banner in Caerth that would still answer him, and one enemy fewer than he had a day ago. There is nobody left to betray you. There is only the climb.",
+      "bossName": "Orrin Malgrave",
+      "bossTitle": "the Ninth Crown of Caerth"
+    }
+  ],
+  "interludes": [
+    {
+      "after": 1,
+      "lines": [
+        { "speaker": "narrator", "text": "Dagan Rook surrendered with a broken wing-arm and Aldric's word that he would live. Now he kneels in the eyrie straw while the circle argues over him like dogs over a bone." },
+        { "speaker": "mentor", "text": "He's Gallowcrag's wing-captain. He knows the cells. He knows who's in them. Keep him breathing and let me talk to him. Alone." },
+        { "speaker": "sibling", "text": "Alone? The lords need to see what we do to Malgrave's captains. Hang him off the Spire at dawn and every waverer in Caerth will count the drop." },
+        { "speaker": "heir", "text": "I gave him my word. If my word is worth nothing in the first fortnight, it will be worth nothing when I am king." },
+        { "speaker": "spymaster", "text": "Words, ropes, cells. All very stirring, doves. But the rider decides. The rider always seems to decide." }
+      ],
+      "choice": {
+        "prompt": "What becomes of Dagan Rook?",
+        "options": [
+          { "label": "Give Rook to Hadrik for questioning.", "favors": "mentor", "slights": "sibling" },
+          { "label": "Hang him from the Spire. Let the lords see it.", "favors": "sibling", "slights": "heir" }
+        ]
+      }
+    },
+    {
+      "after": 2,
+      "lines": [
+        { "speaker": "narrator", "text": "In the hold of Admiral Corran's broken flagship you find an iron box: the Gallowcrag prisoner manifest. Every hostage Orrin holds, house by house." },
+        { "speaker": "spymaster", "text": "Give it to me, sweetling. Half the lords of Saltmarrow have a son on that list. Used quietly, it buys us their fleets. Read aloud, it buys us a fortnight of weeping." },
+        { "speaker": "narrator", "text": "Hadrik reaches for the box too quickly, then stops himself, and does not explain." },
+        { "speaker": "heir", "text": "No. Read it to the lords, every name. Let them hear what Orrin is. A crown that trades in hostages is no better than his." },
+        { "speaker": "spymaster", "text": "And a crown that refuses to trade in them, my prince, is a crown in a ditch." }
+      ],
+      "choice": {
+        "prompt": "Who gets the Gallowcrag manifest?",
+        "options": [
+          { "label": "Sabeline. Use it quietly; win the fleets.", "favors": "spymaster", "slights": "mentor" },
+          { "label": "Read every name aloud before the lords.", "favors": "heir", "slights": "spymaster" }
+        ]
+      }
+    },
+    {
+      "after": 3,
+      "lines": [
+        { "speaker": "narrator", "text": "The Fold is still smoking when Aldric announces it: at the Feast of Lanterns he will name a Champion to stand at his right hand, as his mother did." },
+        { "speaker": "mentor", "text": "Thirty years I've held the Eyrie for that family. I held it the night she died. I'm not asking. I'm reminding." },
+        { "speaker": "sibling", "text": "And who broke Kael Malgrave's line while you shouted orders from the ridge, old man? Tell him, twin. You were there." },
+        { "speaker": "heir", "text": "I will name whomever my sworn rider names. My mother's rider chose for her, too. I suppose that is how it is done." },
+        { "speaker": "spymaster", "text": "Choose carefully, dove. A Champion is the first person a killer has to step past." }
+      ],
+      "choice": {
+        "prompt": "Who stands as Champion at the Feast of Lanterns?",
+        "options": [
+          { "label": "Corra. She earned it at the Fold.", "favors": "sibling", "slights": "mentor" },
+          { "label": "Hadrik. He has earned it for thirty years.", "favors": "mentor", "slights": "sibling" }
+        ]
+      }
+    }
+  ],
+  "epilogues": {
+    "win": "Orrin Malgrave falls through the cloud sea with Sorrowmaw's last fire still in her throat, and for the space of a breath the Ember Throne is empty. Aldric takes it. He takes it as a king who has learned exactly what a circle is worth, and he never again lets anyone stand at his right hand. The lanterns burn on Hesk Spire every winter after, one fewer than before, and nobody speaks the name of the one that was put out. You won Caerth. You will be a long time forgiving it.",
+    "lose": "You fall the way the queen fell: from a great height, with someone you trusted watching. Orrin Malgrave is crowned a second time on Mount Hesk, quietly and with excellent manners, and every house in Caerth kneels before the season turns. Your saddle is hung in the Gallowcrag eyrie as a lesson. It is a lesson the realm learns very well."
+  },
+  "betrayals": {
+    "mentor": {
+      "motive": "Orrin holds Hadrik's son Bram in the Gallowcrag oubliette. The price of Bram's life was you, delivered at the Feast, and Hadrik decided a son outweighs an oath.",
+      "bossTitle": "the Ransomed Oath",
+      "lines": [
+        { "speaker": "narrator", "text": "The Feast of Lanterns. Two hundred lanterns over the hall of Hesk Spire, and Hadrik Dunmore has not touched his wine all night." },
+        { "speaker": "mentor", "text": "Stand up, rider. No. Stay where you are. Easier for both of us." },
+        { "speaker": "narrator", "text": "He unknots the cloth he has carried since the Gutters. Inside is a child's milk tooth and a strip of Gallowcrag parchment bearing a date. Tonight's date." },
+        { "speaker": "mentor", "text": "You wondered why I wanted Rook alive. Why I asked about the cells above the waterline. My boy is in one. Bram. Eleven months. Orrin sends me a keepsake whenever I'm slow." },
+        { "speaker": "mentor", "text": "I told you every man has a price. You never asked mine. Nobody did. Every time it came to choosing, you chose the cause over my son." },
+        { "speaker": "heir", "text": "Ser Hadrik. Thirty years. My mother trusted you with my life." },
+        { "speaker": "mentor", "text": "And I kept it, boy. Thirty years. Tonight I'm keeping his." },
+        { "speaker": "narrator", "text": "Outside, the horns of Gallowcrag answer a signal nobody saw him give. Old Thessaly is already off her chain, and Hadrik is taking the eyrie stairs three at a time." },
+        { "speaker": "mentor", "text": "Follow me up, rider. I taught you everything you know. Come and find out what I held back." }
+      ],
+      "taunts": [
+        "I taught you that turn, rider. I taught you what comes after it.",
+        "Bram sleeps in a bed tonight because of you. Remember that when you fall.",
+        "Every man has a price. Mine had a name."
+      ]
+    },
+    "sibling": {
+      "motive": "A lifetime of being second. Orrin offered Corra Anvil Rock and the Ferrand seat, and a war in which she is finally the one people remember.",
+      "bossTitle": "Lady of Anvil Rock",
+      "lines": [
+        { "speaker": "narrator", "text": "The Feast of Lanterns. Corra arrives late, in a cloak with no lantern clasp, and takes the seat across from you instead of the one beside you." },
+        { "speaker": "sibling", "text": "A toast. To my twin. First out of the womb, first on a dragon, first in the queen's eye. First at everything." },
+        { "speaker": "narrator", "text": "She drinks. Then she lays a letter on the table, in the same hand you once saw her burn. The seal is Malgrave black." },
+        { "speaker": "sibling", "text": "The Lady of Anvil Rock. That's me, as of tonight. Orrin keeps his promises, which is more than Father ever did." },
+        { "speaker": "mentor", "text": "Girl. Think about what you're doing." },
+        { "speaker": "sibling", "text": "I've thought about it every day of my life, old man. Every day I stood one step behind and smiled for the crowd." },
+        { "speaker": "sibling", "text": "They always cheer the name they learned first. So I'm giving them a new one to learn." },
+        { "speaker": "narrator", "text": "The great doors open on Malgrave pikes. Above the hall Kestrel screams, and Corra is up the eyrie stair before the first cup hits the floor." }
+      ],
+      "taunts": [
+        "Try to keep up, twin. You never had to before.",
+        "Second out of the womb, first out of the sky. Let's see which of us.",
+        "Father isn't here to choose this time. It's just us."
+      ]
+    },
+    "heir": {
+      "motive": "Aldric would rather rule by treaty than be ruled by his riders. Orrin offered him the crown in name, a Malgrave bride and peace, if he handed over the circle that was winning it for him.",
+      "bossTitle": "the Treaty Prince",
+      "lines": [
+        { "speaker": "narrator", "text": "The Feast of Lanterns. Aldric rises at the high table in his mother's circlet, and the hall falls silent for its prince." },
+        { "speaker": "heir", "text": "My lords. My mother kept faith with her riders all her life. They could not keep her alive for one night." },
+        { "speaker": "narrator", "text": "He lays a document on the table. Black wax, a closed gauntlet, the same seal you saw broken in his brazier. A treaty." },
+        { "speaker": "heir", "text": "Orrin Malgrave will name me his heir and give me his daughter's hand. Caerth gets peace. All it costs is the war party. All it costs is you." },
+        { "speaker": "spymaster", "text": "Oh, sweetling. Who taught you to write treaties?" },
+        { "speaker": "heir", "text": "You did, Sabeline. All of you did. You taught me that a king who owes his throne to his riders is no king at all. I am settling my debts." },
+        { "speaker": "narrator", "text": "The doors open on Malgrave pikes, and Aldric does not even turn his head. In the eyrie, Lanternfall is already saddled, gold in the torchlight." },
+        { "speaker": "heir", "text": "I will not hide behind you any longer. If you want my crown, rider, come and take it from the sky." }
+      ],
+      "taunts": [
+        "You swore to serve my house. I am my house.",
+        "My mother trusted her riders. I learned from her mistake.",
+        "Kneel, and I will write you into the peace. Refuse, and I write you out."
+      ]
+    },
+    "spymaster": {
+      "motive": "Sabeline sold the queen's movements to Orrin on the night of the murder. You were close to learning it, and Orrin promised her Saltmarrow and silence if she delivered the circle first.",
+      "bossTitle": "the Whisper That Sold a Queen",
+      "lines": [
+        { "speaker": "narrator", "text": "The Feast of Lanterns. Sabeline Ostry did the seating herself tonight, and she has placed you nearest the doors." },
+        { "speaker": "spymaster", "text": "Dove. You've been asking after the murder-room servants. The ones I shipped to Saltmarrow. You found them anyway. Clever thing." },
+        { "speaker": "narrator", "text": "And you remember: she knew about the grey night-robe. Nobody ever told her." },
+        { "speaker": "spymaster", "text": "I sold him the hour of her walk. One hour, one corridor. He swore it would be an arrest. Then he used her own knife, and I learned what my word was worth." },
+        { "speaker": "heir", "text": "You. You stood at my mother's funeral and held my hand." },
+        { "speaker": "spymaster", "text": "I did, my prince. Guilt is a luxury. I couldn't afford it then, and I certainly can't afford it now." },
+        { "speaker": "narrator", "text": "Every lantern in the hall goes out at once. In the dark the doors open on Malgrave pikes, and Brine's wings are already beating above the eyrie." },
+        { "speaker": "spymaster", "text": "Come and find me in the clouds, sweetling. I have always known exactly where you would be." }
+      ],
+      "taunts": [
+        "I've read every order you've given, dove. I wrote half of them.",
+        "One hour, one corridor, one queen. You come cheaper.",
+        "Guilt is a luxury. Tonight I am a very rich woman."
+      ]
+    }
+  }
+}

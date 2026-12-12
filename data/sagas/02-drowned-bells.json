@@ -1,0 +1,283 @@
+{
+  "id": "drowned-bells",
+  "realm": {
+    "name": "Myrr of the Hundred Bells",
+    "description": "Myrr drowned three hundred years ago, and only its mountaintops still stand above the cloud sea, every one crowned with a bell tower. The Bell Queen, Ilse Marrowind, ruled from Bellhaven until nine days ago, when she was found floating in her own baptismal pool. Hierarch Senna Vey declared it the judgement of the Drowned God and lifted the crown out of the water with her own hands."
+  },
+  "usurper": {
+    "name": "Senna Vey",
+    "title": "Hierarch of the Drowned God",
+    "house": "vey",
+    "dragon": { "name": "Penitence", "color": "#4b3f72" },
+    "voice": "Serene and scriptural. Speaks in blessings and absolutions; every threat is phrased as a prayer for your soul, and she means the prayer."
+  },
+  "houses": [
+    { "id": "marrowind", "name": "House Marrowind", "sigil": "A bronze bell over three waves", "colors": ["#23395b", "#c08a3e"], "seat": "Bellhaven" },
+    { "id": "vey", "name": "House Vey", "sigil": "A drowned eye weeping a pearl", "colors": ["#2d2440", "#d8d0e8"], "seat": "The Drowned Cathedral" },
+    { "id": "brannoch", "name": "House Brannoch", "sigil": "A one-eyed heron with a fish in its beak", "colors": ["#55524a", "#a8c3b0"], "seat": "Heronscar" },
+    { "id": "fenn", "name": "House Fenn", "sigil": "A silver key laid across a ledger", "colors": ["#3e4a3d", "#c7c7b8"], "seat": "Fennmouth" },
+    { "id": "tarrow", "name": "House Tarrow", "sigil": "A black dragon's wing over a red tower", "colors": ["#141414", "#a52a2a"], "seat": "Tarrow's Rest" }
+  ],
+  "circle": [
+    {
+      "id": "mentor",
+      "name": "Dame Wenna Brannoch",
+      "role": "The Bell Queen's old champion, who put you in your first saddle",
+      "house": "brannoch",
+      "personality": "Iron-willed, impatient and contemptuous of councils and weakness. Believes a realm survives only under a hard hand, preferably hers.",
+      "voice": "Barking, profane and military; gives orders even when she is asking questions.",
+      "dragon": { "name": "Gallowsong", "color": "#6f8a8b" },
+      "grievance": "The Bell Queen promised Wenna the regency if she died, then rewrote her will to hand it to a council of lords. The Hierarch has offered Wenna what Ilse took away: command of every rider in Myrr.",
+      "foreshadow": [
+        "\"Councils. A queen dies and they hand her realm to a committee. I'd have given it a spine.\"",
+        "Wenna can recite the exact wording of the queen's last will. It was sealed, and it has never been read aloud.",
+        "Wenna's patrols keep passing within sight of the Drowned Cathedral, and she never reports what she saw there."
+      ],
+      "barks": [
+        "Wings level! Did I teach you nothing?",
+        "Gallowsong, take the leader. I'll take the rest.",
+        "Stop admiring it and kill it!"
+      ]
+    },
+    {
+      "id": "sibling",
+      "name": "Pell Tarrow",
+      "role": "Your younger brother, last rider of House Tarrow",
+      "house": "tarrow",
+      "personality": "Hot-headed and loving, quick to laugh and quicker to hate. Has never stopped being twelve years old on the night Tarrow's Rest burned.",
+      "voice": "Fast, loud and sarcastic; calls you 'hero' when he is angry with you.",
+      "dragon": { "name": "Cinderjack", "color": "#c4452c" },
+      "grievance": "The night Tarrow's Rest burned, you flew the queen's banners to safety instead of going back for your parents. Pell watched them die from the tower roof, and the Hierarch's priests have told him the queen ordered the fire herself.",
+      "foreshadow": [
+        "\"Saved the banners, though. Good thing. Banners are very hard to replace.\"",
+        "Pell has started wearing a tin pendant of the Drowned God's eye under his collar.",
+        "Out of nowhere, Pell asks whose wyverns were flying over Tarrow's Rest that night. He seems to know the answer already."
+      ],
+      "barks": [
+        "Watch this, hero!",
+        "Cinderjack's hungry. Point me at something.",
+        "Behind you! ...You're welcome. Again."
+      ]
+    },
+    {
+      "id": "heir",
+      "name": "Isaura Marrowind",
+      "role": "The Bell Queen's daughter and heir, nineteen",
+      "house": "marrowind",
+      "personality": "Cold, brilliant and unsentimental. Plays chess against everyone, and resents being anybody's piece.",
+      "voice": "Precise and quiet, with a cutting dry wit. Never says please.",
+      "dragon": { "name": "Vesper", "color": "#8fb3d9" },
+      "grievance": "The war council has promised Isaura's hand to you as the prize of victory without asking her. She would rather burn Myrr than be anyone's reward, and the Hierarch has offered her a throne with no husband attached.",
+      "foreshadow": [
+        "\"Do they toast you as my husband yet? Tell me when. I'd like to be drunk for it.\"",
+        "Isaura's handmaid carries prayer-candles to the cliffs every night. Isaura has never prayed in her life.",
+        "Isaura asks Wenna, very precisely, how many riders would follow a queen who had no consort."
+      ],
+      "barks": [
+        "Left flank. Do keep up.",
+        "Vesper, sing for them.",
+        "That was adequate. Do it again."
+      ]
+    },
+    {
+      "id": "spymaster",
+      "name": "Orsolo Fenn",
+      "role": "The Bellkeeper, keeper of the bell-codes and master of whispers",
+      "house": "fenn",
+      "personality": "Fussy, charming and terrified of poverty; brave only in a crisis. Loves the cause and his family, in the wrong order.",
+      "voice": "Florid and apologetic, full of merchant's arithmetic; talks faster when he lies.",
+      "dragon": { "name": "Tallyman", "color": "#b5a642" },
+      "grievance": "Orsolo borrowed the cause's war-chest from the Saltwarden Bank, pledging his own family as surety. The Bank has quietly sided with the Hierarch, and if the rebellion cannot pay, his wife and daughters go into indenture.",
+      "foreshadow": [
+        "Orsolo prices every wyvern you kill out loud, and winces at the sums as if they were his own debts.",
+        "A letter from the Saltwarden Bank marked 'final' lies under Orsolo's map weights. He slides a ledger over it.",
+        "\"Everything has a price in Myrr, my dear. The trick is to be the one who sets it.\""
+      ],
+      "barks": [
+        "Expensive! Very expensive! Keep going!",
+        "Tallyman sees three. No, four. Four.",
+        "I'm told this is brave. I'm told."
+      ]
+    }
+  ],
+  "acts": [
+    {
+      "act": 1,
+      "title": "Bellhaven Tolls",
+      "island": "Bellhaven",
+      "intro": "The Bell Queen is nine days drowned, and Senna Vey wears her crown. Now the Hierarch's wyverns circle Bellhaven while her priests ring the great bells to call the faithful home. Silence them.",
+      "bossName": "Brother Holm Carrick",
+      "bossTitle": "Keeper of the Penitent Wing"
+    },
+    {
+      "act": 2,
+      "title": "The Weeping Stacks",
+      "island": "The Weeping Stacks",
+      "intro": "The Saltwarden Bank has bought the Hierarch an armada, and its gunships hang over the Weeping Stacks where the loyal fleet must pass. Orsolo swears the Bank will change sides the moment it starts losing money. Make it lose money.",
+      "bossName": "Commodore Ivo Ruane",
+      "bossTitle": "Admiral of the Saltwarden Armada"
+    },
+    {
+      "act": 3,
+      "title": "Heronscar",
+      "island": "Heronscar",
+      "intro": "Heronscar, the Brannoch seat, has declared for the Hierarch in Wenna's absence, and its riders hold the only high pass to the Cathedral. Wenna says she will speak to her own people. Wenna also says that if they will not listen, she will burn the gate.",
+      "bossName": "Ser Tobin Brannoch",
+      "bossTitle": "the Heron Knight, Wenna's Nephew"
+    },
+    {
+      "act": 4,
+      "title": "The Feast of the Founding",
+      "island": "Fennmouth",
+      "intro": "Fennmouth throws open its counting-house for the Feast of the Founding, the night Myrr's first queen rang the first bell. Isaura will sit at the high table in her mother's place, and everyone you love is here. It should feel like a homecoming. It does not.",
+      "bossName": "",
+      "bossTitle": ""
+    },
+    {
+      "act": 5,
+      "title": "The Drowned Cathedral",
+      "island": "The Drowned Cathedral",
+      "intro": "The Cathedral's spires rise out of the cloud sea where the old capital drowned, and every bell in it is ringing for you. Senna Vey waits at the altar with the Bell Queen's crown and a congregation of wings. She has prayed for this. So have you.",
+      "bossName": "Senna Vey",
+      "bossTitle": "Voice of the Drowned God"
+    }
+  ],
+  "interludes": [
+    {
+      "after": 1,
+      "lines": [
+        { "speaker": "narrator", "text": "Bellhaven is yours by dusk. In the great bell tower, eleven of the Hierarch's priests have barred the door and are praying loudly for your soul." },
+        { "speaker": "sibling", "text": "They rang those bells while her wyverns hunted us. Let them ring one more time. With the tower on fire." },
+        { "speaker": "heir", "text": "My grandmother's grandmother raised that tower. If I am to be queen of Myrr, I will not begin by burning its bells. Let the priests walk out, and I will ring the bells in my own name." },
+        { "speaker": "mentor", "text": "Bells don't win wars. Bronze does. Melt the lot down for bolt-heads and send the priests home to tell her we're coming." },
+        { "speaker": "spymaster", "text": "Might I point out, purely in passing, that a burning bell tower can be seen from every island in Myrr? I only mention the cost. I always mention the cost." }
+      ],
+      "choice": {
+        "prompt": "What is done with Bellhaven's bell tower?",
+        "options": [
+          { "label": "Burn it. The priests can take their chances.", "favors": "sibling", "slights": "heir" },
+          { "label": "Spare it. Isaura rings the bells in her own name.", "favors": "heir", "slights": "mentor" }
+        ]
+      }
+    },
+    {
+      "after": 2,
+      "lines": [
+        { "speaker": "narrator", "text": "Commodore Ivo Ruane is fished out of his sinking flagship alive, still wearing the Saltwarden Bank's signet ring." },
+        { "speaker": "spymaster", "text": "A commodore of the Bank! My dear, he is worth more than his ship. Ransom him back and I can have certain debts forgiven. The cause's debts. Naturally." },
+        { "speaker": "mentor", "text": "Ransom? The Bank bought her an armada. Send them his ring without him attached and see how keen they are to lend again." },
+        { "speaker": "narrator", "text": "Orsolo has gone very pale. He is talking faster now." },
+        { "speaker": "spymaster", "text": "There are people in Fennmouth who would suffer for that kind of message. Good people. Small people. I beg you." }
+      ],
+      "choice": {
+        "prompt": "What is Commodore Ruane worth?",
+        "options": [
+          { "label": "Ransom him to the Bank on Orsolo's terms.", "favors": "spymaster", "slights": "mentor" },
+          { "label": "Wenna's way. Send the Bank his ring, and only his ring.", "favors": "mentor", "slights": "spymaster" }
+        ]
+      }
+    },
+    {
+      "after": 3,
+      "lines": [
+        { "speaker": "narrator", "text": "Heronscar's gate is ash, and Wenna has not spoken since. That night the lords send word: they will follow Isaura into the Cathedral only if her betrothal to you is announced at the Feast of the Founding." },
+        { "speaker": "sibling", "text": "Do it, hero. Marry her. The crown pays to rebuild Tarrow's Rest, and Mother and Father finally get a tomb that isn't a heap of ash." },
+        { "speaker": "heir", "text": "How touching. A brother selling his sibling, lords selling their loyalty, and I am the coin. I will not be bought and paid for at my own feast." },
+        { "speaker": "spymaster", "text": "Without the match the lords hesitate, and the Bank hesitates with them. I merely note it." },
+        { "speaker": "mentor", "text": "A queen with no consort and no council. Now there's a thought." }
+      ],
+      "choice": {
+        "prompt": "Will the betrothal be announced at the Feast?",
+        "options": [
+          { "label": "Announce it. The lords need their certainty.", "favors": "sibling", "slights": "heir" },
+          { "label": "Refuse it publicly. Isaura rules alone.", "favors": "heir", "slights": "sibling" }
+        ]
+      }
+    }
+  ],
+  "epilogues": {
+    "win": "The Drowned Cathedral's bells fall silent one by one as Penitence sinks into the cloud sea with the Hierarch still praying in the saddle. Isaura is crowned on the Cathedral steps, alone and by her own hand, and her first law forbids any priest to touch the crown again. Myrr rebuilds. The bell that would have rung for the traitor is melted down, and nobody asks what into. You are offered lands, titles and a seat on the council; you take the seat, and you never again sit with your back to a door.",
+    "lose": "The bells ring for a full day after you fall, and the faithful say it was the Drowned God laughing. Senna Vey anoints herself queen of Myrr in the Bell Queen's crown, and the old houses are offered a choice between penitence and the deep. Most choose penitence. Your name is read aloud in every chapel once a year, as a warning of what pride does to the faithful."
+  },
+  "betrayals": {
+    "mentor": {
+      "motive": "The Bell Queen stole Wenna's promised regency and gave it to a council of lords. The Hierarch offered her command of every rider in Myrr, and Wenna decided the realm needs a spine more than it needs a Marrowind.",
+      "bossTitle": "the Iron Regent",
+      "lines": [
+        { "speaker": "narrator", "text": "The Feast of the Founding. Fennmouth's counting-house is hung with bell-ribbons, and Dame Wenna Brannoch arrives in full armour, as if for a council of war." },
+        { "speaker": "mentor", "text": "Sit down, all of you. This won't take long. Never liked speeches." },
+        { "speaker": "mentor", "text": "'The regency shall pass to a council of the great lords.' That's what Ilse's will said. Sealed, never read aloud. I know every word because she read it to my face and asked me to understand." },
+        { "speaker": "heir", "text": "You knew my mother's will. And you said nothing." },
+        { "speaker": "mentor", "text": "I said plenty, girl. Councils. I said it every day. Nobody listens to an old woman until she's holding the knife." },
+        { "speaker": "narrator", "text": "You remember the patrols past the Drowned Cathedral, and the reports she never made. She was not scouting it. She was visiting." },
+        { "speaker": "mentor", "text": "Senna Vey is a fanatic. But she keeps her word, and she gives command to people who can carry it. As of tonight, every rider in Myrr answers to me." },
+        { "speaker": "narrator", "text": "The counting-house doors open on the Hierarch's penitents. Gallowsong is already circling the harbour, and Wenna walks out to meet her without looking back." },
+        { "speaker": "mentor", "text": "Come on, then. Let's see what you learned. If it's enough, you can have my job." }
+      ],
+      "taunts": [
+        "I put you in your first saddle. I can take you out of it.",
+        "Councils lose wars. I don't.",
+        "Sloppy turn. I'd have had you mucking out the eyrie for that."
+      ]
+    },
+    "sibling": {
+      "motive": "The Hierarch's priests convinced Pell that the Bell Queen ordered the fire at Tarrow's Rest, and that you saved her banners knowing it. He has come to collect for his parents.",
+      "bossTitle": "the Ashborn",
+      "lines": [
+        { "speaker": "narrator", "text": "The Feast of the Founding. Pell is drunk early and laughing too loudly, and the tin eye of the Drowned God hangs openly on his chest now." },
+        { "speaker": "sibling", "text": "A toast! To the banners of the Bell Queen, saved from the fire at Tarrow's Rest by my hero of a sibling. Not one thread scorched." },
+        { "speaker": "sibling", "text": "You want to know whose wyverns flew over our home that night? I asked. Took me years. They were hers. Ilse Marrowind burned Tarrow because Father wouldn't send his levies." },
+        { "speaker": "heir", "text": "That is a lie. That is a priest's lie, and you know it." },
+        { "speaker": "sibling", "text": "Then why did my hero fly the banners out and not go back? Why save her rags and leave Mother on the roof?" },
+        { "speaker": "narrator", "text": "You have no answer he will hear. You never did." },
+        { "speaker": "sibling", "text": "The Hierarch says the Drowned God forgives everything. I don't. I'm not a god." },
+        { "speaker": "narrator", "text": "Penitents pour through the doors behind him. Cinderjack tears the counting-house roof open in a single pass, and Pell climbs to the saddle through the smoke." },
+        { "speaker": "sibling", "text": "Come on, hero! Come and save something!" }
+      ],
+      "taunts": [
+        "Fly faster, hero. You were always fast when it counted for someone else.",
+        "Mother waited on that roof. Let's see how long you last.",
+        "Saved the banners, though. Very important, banners."
+      ]
+    },
+    "heir": {
+      "motive": "Isaura will not be anyone's prize. The council sold her hand to you as payment for the war; the Hierarch offered her a crown with no husband, no council and no price, and she took it.",
+      "bossTitle": "the Unbetrothed Queen",
+      "lines": [
+        { "speaker": "narrator", "text": "The Feast of the Founding. Isaura sits in her mother's chair and touches nothing. Her handmaid is missing. So are the prayer-candles." },
+        { "speaker": "heir", "text": "My lords. You keep asking when I mean to marry. Tonight I will answer, since nobody has ever asked me anything else." },
+        { "speaker": "heir", "text": "You promised me to the rider as the prize at the end of the war. You weighed me against the Bank's loans and the Tarrow ruins and found me exactly the right price." },
+        { "speaker": "spymaster", "text": "My lady, it was never meant as..." },
+        { "speaker": "heir", "text": "Orsolo, you have been talking faster all evening. Stop." },
+        { "speaker": "narrator", "text": "You understand the candles now. Every night her handmaid carried letters to the cliffs, and every night the Hierarch's riders collected them." },
+        { "speaker": "heir", "text": "Senna Vey has offered me the Bell Crown. No consort. No council. No one to be paid with. I would rather rule a drowned kingdom than be married to a whole one." },
+        { "speaker": "narrator", "text": "Bells begin to ring across Fennmouth, and they are not ringing for the Founding. Vesper settles on the balcony, pale as the moon, and Isaura steps into the saddle." },
+        { "speaker": "heir", "text": "Come and claim your prize, rider. I'll be in the sky. Do keep up." }
+      ],
+      "taunts": [
+        "Did they promise you a wedding? How sad. Have a funeral instead.",
+        "I am not a reward. I am the end of the war.",
+        "That was adequate. Now fall properly."
+      ]
+    },
+    "spymaster": {
+      "motive": "Orsolo pledged his wife and daughters to the Saltwarden Bank to fund the war. The Bank changed sides, and the price of his family's freedom is the circle, delivered at the Feast.",
+      "bossTitle": "the Last Payment",
+      "lines": [
+        { "speaker": "narrator", "text": "The Feast of the Founding, in Orsolo Fenn's own counting-house. He has spent a fortune on the wine, which should have been the first thing that worried you." },
+        { "speaker": "spymaster", "text": "Friends. My dear friends. Eat, drink, it is all paid for. Everything in this room is paid for. That is rather the problem." },
+        { "speaker": "narrator", "text": "He lifts the map weights from his table. Beneath them lies the letter from the Saltwarden Bank marked 'final', and beneath that a second paper: a receipt." },
+        { "speaker": "spymaster", "text": "My wife. My three girls. Pledged against the war-chest. When the Bank changed sides, the debt changed sides with it. Indenture in the Hierarch's salt mines, unless I pay." },
+        { "speaker": "mentor", "text": "And what's the currency, Bellkeeper?" },
+        { "speaker": "spymaster", "text": "Us, Dame Wenna. It is us. Everything has a price in Myrr. I simply made sure I was the one setting it." },
+        { "speaker": "narrator", "text": "The doors swing open on the Hierarch's penitents exactly on the hour. Orsolo was always punctual with his payments." },
+        { "speaker": "spymaster", "text": "I am so terribly sorry. Tallyman! Tallyman, to me! Oh, gods, I am actually doing this." }
+      ],
+      "taunts": [
+        "Nothing personal, my dear. Merely an outstanding balance.",
+        "Every wyvern you kill is going on your account.",
+        "I did the sums a hundred times. You never once came out ahead."
+      ]
+    }
+  }
+}
