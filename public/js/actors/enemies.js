@@ -176,7 +176,7 @@ export class Beast extends Enemy {
     if (this.burn > 0) {
       this.burn -= dt;
       ctx.combat.burnTick(this, 9 * dt);
-      if (Math.random() < 0.5) ctx.effects.trail(this.pos, [3, 1.2, 0.3], 2.5);
+      if (Math.random() < 0.5) ctx.effects.trail(this.pos, [1.9, 0.8, 0.22], 2.8);
     }
     this.syncModel(dt);
   }
@@ -202,7 +202,7 @@ export class Beast extends Enemy {
     this.dragon.root.rotateZ(ctx.dt * 5);
     this.dragon.glide = 1;
     this.dragon.update(ctx.dt);
-    if (Math.random() < 0.6) ctx.effects.trail(this.pos, [2.5, 0.8, 0.2], 3);
+    if (Math.random() < 0.6) ctx.effects.trail(this.pos, [1.7, 0.6, 0.15], 3.2);
     return this.dying > 2.2; // true = remove
   }
 
@@ -299,7 +299,7 @@ export class Airship extends Enemy {
     this.object.position.copy(this.pos);
     this.object.rotation.y = Math.atan2(this.vel.x, this.vel.z);
     for (const p of this.props) p.rotation.z += dt * 12;
-    if (this.hp < this.maxHp * 0.5 && Math.random() < 0.3) ctx.effects.trail(tmp.copy(this.pos).add(new THREE.Vector3(0, 12, 0)), [3, 1, 0.2], 5);
+    if (this.hp < this.maxHp * 0.5 && Math.random() < 0.3) ctx.effects.trail(tmp.copy(this.pos).add(new THREE.Vector3(0, 12, 0)), [1.8, 0.7, 0.18], 5);
     this.shootCD -= dt;
     if (this.shootCD <= 0 && this.pos.distanceTo(ctx.player.pos) < 280) {
       this.shootCD = 3.4;

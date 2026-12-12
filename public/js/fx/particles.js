@@ -1,6 +1,7 @@
 // GPU point particles: one draw call per pool. CPU simulates, the GPU draws soft round sprites.
 // Colours can exceed 1.0 so fire feeds the bloom pass.
 import * as THREE from 'three';
+import { Explosions } from './fire.js';
 
 const VERT = /* glsl */`
 attribute float size; attribute vec4 pcolor;
@@ -45,8 +46,42 @@ export function setParticleScale(view) {
   sharedScale.value = h / (2 * Math.tan(THREE.MathUtils.degToRad(view.camera.fov) / 2));
 }
 
+function canvasTexture(draw) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  draw(c.getContext('2d'));
+  return new THREE.CanvasTexture(c);
+}
+let flameTex = null, smokeTex = null;
+/** A ragged flame lick: hot centre, torn edges (no perfect circles). */
+function flameTexture() {
+  flameTex ??= canvasTexture((g) => {
+    for (let i = 0; i < 9; i++) {
+      const x = 32 + (Math.random() - 0.5) * 18, y = 34 + (Math.random() - 0.5) * 20, r = 9 + Math.random() * 14;
+      const grd = g.createRadialGradient(x, y, 0, x, y, r);
+      grd.addColorStop(0, 'rgba(255,255,255,0.55)');
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+  });
+  return flameTex;
+}
+/** Billowing smoke: lumpy, soft. */
+function smokeTexture() {
+  smokeTex ??= canvasTexture((g) => {
+    for (let i = 0; i < 14; i++) {
+      const x = 32 + (Math.random() - 0.5) * 26, y = 32 + (Math.random() - 0.5) * 26, r = 8 + Math.random() * 12;
+      const grd = g.createRadialGradient(x, y, 0, x, y, r);
+      grd.addColorStop(0, 'rgba(255,255,255,0.4)');
+      grd.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grd; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+    }
+  });
+  return smokeTex;
+}
+
 export class ParticlePool {
-  constructor(scene, max, { additive = true, depthTest = true } = {}) {
+  constructor(scene, max, { additive = true, depthTest = true, texture } = {}) {
     this.max = max;
     this.next = 0;
     this.pos = new Float32Array(max * 3);
@@ -66,7 +101,7 @@ export class ParticlePool {
     geo.setAttribute('pcolor', new THREE.BufferAttribute(this.color, 4).setUsage(THREE.DynamicDrawUsage));
     this.points = new THREE.Points(geo, new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG,
-      uniforms: { map: { value: softTexture() }, scale: sharedScale },
+      uniforms: { map: { value: texture || softTexture() }, scale: sharedScale },
       transparent: true, depthWrite: false, depthTest,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     }));
@@ -153,60 +188,65 @@ export class ParticlePool {
 export class Effects {
   constructor(scene, quality) {
     const q = quality.particles;
-    this.fire = new ParticlePool(scene, Math.round(2400 * q), { additive: true });
-    this.smoke = new ParticlePool(scene, Math.round(900 * q), { additive: false });
+    this.fire = new ParticlePool(scene, Math.round(1400 * q), { additive: true, texture: flameTexture() });
+    this.smoke = new ParticlePool(scene, Math.round(900 * q), { additive: false, texture: smokeTexture() });
     this.sparks = new ParticlePool(scene, Math.round(900 * q), { additive: true });
-    this.blood = new ParticlePool(scene, Math.round(600 * q), { additive: false });
+    this.blood = new ParticlePool(scene, Math.round(600 * q), { additive: false, texture: smokeTexture() });
     this.embers = new ParticlePool(scene, 400, { additive: true });
+    this.explosions = new Explosions(scene, { lights: quality.shadows ? 2 : 0 });
     this.gore = false;
     this.tmp = new THREE.Vector3();
   }
 
+  /** Supporting particles for a breath stream (the stream itself is a FlameStream mesh). */
   breath(pos, dir, vel, intensity = 1, color = 'fire') {
-    const hot = color === 'acid' ? [1.4, 3.2, 0.8] : color === 'frost' ? [1.6, 2.6, 4.0] : [4.2, 2.6, 1.0];
-    const cool = color === 'acid' ? [0.2, 0.9, 0.1] : color === 'frost' ? [0.3, 0.6, 1.4] : [2.2, 0.55, 0.12];
-    this.fire.emit(Math.ceil(7 * intensity), {
-      pos, dir, spread: 0.32, speed: [70, 95], vel, life: [0.35, 0.6], size: [1.2, 6.5],
-      c0: hot, c1: cool, a0: 1, a1: 0, drag: 1.6, grav: -4, jitter: 0.6,
-    });
-    if (Math.random() < 0.5 * intensity) {
-      this.smoke.emit(1, { pos: this.tmp.copy(pos).addScaledVector(dir, 22), dir, spread: 0.6, speed: [30, 45], vel, life: [0.8, 1.4], size: [5, 14], c0: [0.12, 0.1, 0.1], c1: [0.2, 0.18, 0.18], a0: 0.35, a1: 0, drag: 1.2, grav: -6 });
+    const hot = color === 'acid' ? [1.0, 2.0, 0.5] : [1.9, 1.05, 0.35];
+    const cool = color === 'acid' ? [0.15, 0.6, 0.08] : [0.9, 0.18, 0.04];
+    // a few licks of flame riding the stream
+    if (Math.random() < 0.6 * intensity) this.fire.emit(1, { pos: this.tmp.copy(pos).addScaledVector(dir, 6), dir, spread: 0.35, speed: [55, 80], vel, life: [0.3, 0.55], size: [2, 8], c0: [hot[0] * 0.8, hot[1] * 0.7, hot[2] * 0.6], c1: cool, a0: 0.4, a1: 0, drag: 1.4, grav: -6, jitter: 0.8 });
+    // embers that fly out and fall
+    if (Math.random() < 0.7 * intensity) this.sparks.emit(1, { pos, dir, spread: 0.6, speed: [45, 85], vel, life: [0.5, 1.0], size: [0.5, 0.15], c0: [2.4, 1.3, 0.4], c1: [1.2, 0.25, 0.05], a0: 1, a1: 0, drag: 0.8, grav: 22 });
+    // smoke rolling off the end of the flame
+    if (Math.random() < 0.45 * intensity) {
+      this.smoke.emit(1, { pos: this.tmp.copy(pos).addScaledVector(dir, 34 + Math.random() * 14), dir, spread: 0.8, speed: [8, 18], vel, life: [1.2, 2.2], size: [6, 18], c0: [0.09, 0.07, 0.07], c1: [0.16, 0.14, 0.14], a0: 0.42, a1: 0, drag: 1.4, grav: -7 });
     }
   }
 
   explosion(pos, scale = 1, kind = 'fire') {
-    const n = Math.round(40 * scale);
-    this.fire.emit(n, { pos, speed: [10 * scale, 38 * scale], life: [0.35, 0.8], size: [3 * scale, 11 * scale], c0: [5, 3, 1.2], c1: [1.6, 0.3, 0.05], a0: 1, a1: 0, drag: 2.5, grav: -3, jitter: 2 * scale });
-    this.smoke.emit(Math.round(n * 0.6), { pos, speed: [6 * scale, 18 * scale], life: [1.2, 2.4], size: [6 * scale, 22 * scale], c0: [0.15, 0.12, 0.12], c1: [0.28, 0.25, 0.25], a0: 0.55, a1: 0, drag: 1.4, grav: -5, jitter: 3 * scale });
-    this.sparks.emit(Math.round(n * 0.8), { pos, speed: [25 * scale, 70 * scale], life: [0.4, 1.1], size: [0.6, 0.2], c0: [5, 3.2, 1.5], c1: [2, 0.6, 0.1], a0: 1, a1: 0, drag: 0.8, grav: 30 });
+    this.explosions.spawn(pos, scale);
+    const n = Math.round(18 * scale);
+    this.sparks.emit(n, { pos, speed: [25 * scale, 70 * scale], life: [0.5, 1.2], size: [0.7, 0.2], c0: [2.6, 1.6, 0.7], c1: [1.2, 0.3, 0.06], a0: 1, a1: 0, drag: 0.7, grav: 28 });
+    this.smoke.emit(Math.round(n * 0.6), { pos, speed: [5 * scale, 16 * scale], life: [1.6, 3.0], size: [8 * scale, 26 * scale], c0: [0.12, 0.1, 0.1], c1: [0.22, 0.2, 0.2], a0: 0.5, a1: 0, drag: 1.2, grav: -6, jitter: 3 * scale });
     if (kind === 'flesh') this.wound(pos, scale * 1.6);
   }
 
   /** Hit feedback on a creature: blood with gore on, hot sparks and ash with gore off. */
   wound(pos, scale = 1, dir) {
     if (this.gore) {
-      this.blood.emit(Math.round(14 * scale), { pos, dir, spread: 1.6, speed: [8, 26 * scale], life: [0.6, 1.3], size: [0.9 * scale, 2.2 * scale], c0: [0.45, 0.02, 0.02], c1: [0.22, 0.01, 0.01], a0: 0.95, a1: 0, drag: 0.6, grav: 28 });
+      this.blood.emit(Math.round(14 * scale), { pos, dir, spread: 1.6, speed: [8, 26 * scale], life: [0.6, 1.3], size: [1.2 * scale, 3.2 * scale], c0: [0.42, 0.015, 0.02], c1: [0.2, 0.01, 0.01], a0: 0.95, a1: 0, drag: 0.6, grav: 28 });
     } else {
-      this.sparks.emit(Math.round(10 * scale), { pos, dir, spread: 1.6, speed: [10, 30], life: [0.25, 0.6], size: [0.7, 0.2], c0: [4, 2.4, 1], c1: [1, 0.3, 0.05], a0: 1, a1: 0, drag: 1, grav: 12 });
+      this.sparks.emit(Math.round(10 * scale), { pos, dir, spread: 1.6, speed: [10, 30], life: [0.25, 0.6], size: [0.6, 0.15], c0: [2.4, 1.5, 0.6], c1: [1, 0.3, 0.05], a0: 1, a1: 0, drag: 1, grav: 12 });
     }
   }
 
-  trail(pos, color = [4, 2, 0.7], size = 3) {
-    this.fire.emit(2, { pos, speed: [0, 3], life: [0.25, 0.45], size: [size, size * 0.3], c0: color, c1: [color[0] * 0.3, color[1] * 0.2, color[2] * 0.1], a0: 0.9, a1: 0, jitter: 0.8 });
+  trail(pos, color = [1.9, 0.9, 0.3], size = 3) {
+    this.fire.emit(1, { pos, speed: [0, 2], life: [0.25, 0.45], size: [size, size * 0.25], c0: color, c1: [color[0] * 0.4, color[1] * 0.2, color[2] * 0.1], a0: 0.7, a1: 0, jitter: 0.6 });
   }
 
-  ambientEmbers(center, color = [3, 1.2, 0.4]) {
+  ambientEmbers(center, color = [2.2, 0.9, 0.3]) {
     if (Math.random() < 0.5) {
       this.tmp.set(center.x + (Math.random() - 0.5) * 300, center.y - 60 + Math.random() * 60, center.z + (Math.random() - 0.5) * 300);
       this.embers.emit(1, { pos: this.tmp, dir: new THREE.Vector3(0, 1, 0), spread: 0.6, speed: [4, 10], life: [3, 6], size: [0.8, 0.3], c0: color, c1: [color[0] * 0.4, color[1] * 0.3, 0.05], a0: 1, a1: 0 });
     }
   }
 
-  update(dt) {
+  update(dt, camera) {
     this.fire.update(dt); this.smoke.update(dt); this.sparks.update(dt); this.blood.update(dt); this.embers.update(dt);
+    this.explosions.update(dt, camera);
   }
 
   clear() {
     for (const p of [this.fire, this.smoke, this.sparks, this.blood, this.embers]) p.clear();
+    this.explosions.clear();
   }
 }

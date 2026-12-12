@@ -46,17 +46,17 @@ const { screens, hud, input, audio, ai } = sys;
 input.invertY = store.get('ember.invert', false);
 input.mouseSteer = store.get('ember.mouse', true);
 
-function titleScreen() {
+function titleScreen(message) {
   game.state = 'title';
   const s = ai.status;
-  const status = ai.forceOffline
+  const status = message || ai.forceOffline
     ? 'Offline: hand-written sagas and a rule-based war director.'
     : s.ai ? `The AI is awake (${s.model}). Your saga and your enemies will be written for you.`
       : 'Offline: no AI is configured on the server, so a hand-written saga and a rule-based war director are used.';
   screens.title({ status, high: store.get('ember.high', 0) });
 }
 
-game.onQuit = () => { game.buildWorld(1, 7); titleScreen(); };
+game.onQuit = (msg) => { game.buildWorld(1, 7); titleScreen(msg); };
 
 screens.on('play', () => { audio.start(); audio.play('ui'); screens.hideAll(); game.startRun(); });
 screens.on('again', () => { audio.play('ui'); screens.hideAll(); game.startRun(); });
@@ -66,11 +66,16 @@ screens.on('resume', () => game.pause(false));
 screens.on('quit', () => { game.pause(false); game.quit(); });
 screens.on('ai', () => openAi());
 hud.on('pause', () => game.pause(true));
-hud.on('ai', () => { game.pause(true); openAi(); });
+hud.on('ai', () => { if (game.state === 'play') { game.pause(true); resumeAfterDialog = true; } openAi(); });
 hud.on('sound', () => { audio.start(); audio.setEnabled(!audio.enabled); });
 window.addEventListener('keydown', (e) => {
   if (e.key === 'm' || e.key === 'M') { audio.start(); audio.setEnabled(!audio.enabled); }
-  if ((e.key === 't' || e.key === 'T') && game.state === 'play') { game.pause(true); openAi(); }
+  if ((e.key === 't' || e.key === 'T') && game.state === 'play') { game.pause(true); resumeAfterDialog = true; openAi(); }
+  // Esc or P while paused (and no dialog up) resumes, instead of being stored and re-pausing on the next frame
+  if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && game.state === 'paused' && !document.querySelector('dialog[open]') && !e.repeat) {
+    e.preventDefault();
+    game.pause(false);
+  }
 });
 
 function openAi() {
@@ -116,9 +121,28 @@ function openSettings() {
   }, { once: true });
 }
 
-// dialogs pause play; closing them resumes only if we paused for them
+// The AI panel opened mid-fight (T or the AI button) pauses play; closing it resumes. Dialogs opened from
+// the pause menu (How to play, Settings, AI) return to the pause menu instead.
+let resumeAfterDialog = false;
 for (const d of document.querySelectorAll('dialog')) {
-  d.addEventListener('close', () => { if (game.state === 'paused' && !document.querySelector('dialog[open]')) game.pause(false); });
+  d.addEventListener('close', () => {
+    if (document.querySelector('dialog[open]')) return;
+    if (game.state === 'paused' && resumeAfterDialog) game.pause(false);
+    resumeAfterDialog = false;
+  });
+}
+
+// gamepad outside of play: A presses the focused (or main) button, Start resumes from pause
+function menuPad() {
+  const press = input.pollMenuPad();
+  if (!press) return;
+  if (press === 'start' && game.state === 'paused' && !document.querySelector('dialog[open]')) { game.pause(false); return; }
+  const scope = document.querySelector('dialog[open]') || document;
+  const focused = document.activeElement && document.activeElement.tagName === 'BUTTON' && scope.contains(document.activeElement) ? document.activeElement : null;
+  const visible = (b) => b && b.offsetParent !== null && !b.disabled;
+  const target = focused && visible(focused) ? focused
+    : Array.from(scope.querySelectorAll('.btn.primary, dialog[open] .btn')).find(visible);
+  if (target) target.click();
 }
 
 const timer = new THREE.Timer();
@@ -126,6 +150,7 @@ timer.connect(document);
 view.renderer.setAnimationLoop(() => {
   timer.update();
   const dt = Math.min(Math.max(timer.getDelta(), 0), 0.05);
+  if (game.state !== 'play') menuPad();
   if (game.state !== 'paused') game.update(dt);
   view.render(scene);
 });

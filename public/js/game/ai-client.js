@@ -52,7 +52,8 @@ export class AiClient {
       const res = await postJson('/api/saga', { gore, exclude }, (this.status.timeoutMs || 30000) * 2 + 5000);
       if (res && res.saga) return { saga: res.saga, source: res.source || 'ai' };
     }
-    const list = await this.bundledSagas();
+    const list = (await this.bundledSagas()) || [];
+    if (!list.length) return { saga: null, source: 'none' };
     const pool = list.filter((s) => !exclude.includes(s.id));
     const pick = (pool.length ? pool : list)[Math.floor(Math.random() * (pool.length || list.length))];
     return { saga: pick, source: 'bundled' };

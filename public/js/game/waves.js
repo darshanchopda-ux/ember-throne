@@ -41,13 +41,16 @@ export function spawnWave(plan, { act, player, world, scene, islands, colors, ra
     const anchorPoint = approachPoint(g.approach, player, world.seaLevel, rand);
     const facing = new THREE.Vector3().subVectors(player.pos, anchorPoint).normalize();
     for (let i = 0; i < g.count; i++) {
-      const e = createEnemy(g.type, { behavior: g.behavior, hpScale, colors, color: colors && colors[0] });
+      let spot = null;
       if (g.type === 'tower') {
         // stand on an island near the player's path
         const spots = islands.flatMap((isl) => isl.towerSpots).filter((s) => !usedSpots.has(s));
         spots.sort((a, b) => a.distanceTo(player.pos) - b.distanceTo(player.pos));
-        const spot = spots[Math.min(spots.length - 1, Math.floor(rand() * Math.min(5, spots.length)))];
-        if (!spot) continue;
+        spot = spots[Math.min(spots.length - 1, Math.floor(rand() * Math.min(5, spots.length)))];
+        if (!spot) continue; // no room: skip it before building anything
+      }
+      const e = createEnemy(g.type, { behavior: g.behavior, hpScale, colors, color: colors && colors[0] });
+      if (g.type === 'tower') {
         usedSpots.add(spot);
         e.place(spot);
       } else if (g.type === 'airship') {

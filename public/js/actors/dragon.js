@@ -10,7 +10,7 @@ const v2 = new THREE.Vector3();
 const v3 = new THREE.Vector3();
 
 export const DRAGON_STYLES = {
-  player: { body: '#9e1f1a', belly: '#f0b04e', wing: '#5a1212', bone: '#2a0f0f', horn: '#f3e3c3', eye: '#ffcf4a', glow: '#ff7a2a', scale: 1, length: 13, span: 1, rider: true },
+  player: { body: '#7a130f', belly: '#e0982e', wing: '#3f0b0b', bone: '#1c0808', horn: '#efe0c0', eye: '#ffcf4a', glow: '#ff7a2a', rim: '#ff9a4a', scale: 1, length: 13, span: 1, rider: true },
   wyvern: { body: '#4b5a4a', belly: '#a59a6a', wing: '#2f3a33', bone: '#1d241f', horn: '#d6cdb0', eye: '#d4ff4a', glow: '#9aff4a', scale: 0.62, length: 11, span: 0.85, rider: false, wyvern: true },
   spitter: { body: '#4a3f5e', belly: '#9a8fb0', wing: '#2c2540', bone: '#17121f', horn: '#d8cfe6', eye: '#a6ff3a', glow: '#7aff3a', scale: 0.6, length: 11, span: 0.8, rider: false, wyvern: true },
   elite: { body: '#2b2b33', belly: '#8a7f73', wing: '#1c1c22', bone: '#0e0e12', horn: '#c9b27a', eye: '#ff3a2a', glow: '#ff3a2a', scale: 0.85, length: 12, span: 0.95, rider: true, wyvern: true },
@@ -19,6 +19,21 @@ export const DRAGON_STYLES = {
 
 function mat(color, extra = {}) {
   return new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.55, metalness: 0.12, ...extra });
+}
+
+/** Rim light: a fresnel glow along the silhouette so a dragon reads against any sky. */
+export function addRim(material, color, strength = 0.9, power = 3.2) {
+  const rim = { value: new THREE.Color(color).multiplyScalar(strength) };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uRim = rim;
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRim;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float rimF = pow(1.0 - saturate(abs(dot(normal, normalize(vViewPosition)))), ${power.toFixed(1)});
+        totalEmissiveRadiance += uRim * rimF;`);
+  };
+  material.customProgramCacheKey = () => `rim${power}`;
+  return rim;
 }
 
 export class Dragon {
@@ -48,6 +63,15 @@ export class Dragon {
     this.buildWings();
     this.buildLegs();
     if (s.rider) this.buildRider();
+    // every surface of the beast gets the same rim light, so the whole silhouette glows at the edges
+    const rimColor = s.rim || s.glow;
+    const seen = new Set();
+    this.model.traverse((o) => {
+      if (o.isMesh && o.material && o.material.isMeshStandardMaterial && !seen.has(o.material)) {
+        seen.add(o.material);
+        addRim(o.material, rimColor, o.material === this.wingMat ? 0.3 : 0.45);
+      }
+    });
     this.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     this.update(0);
   }
@@ -230,7 +254,7 @@ export class Dragon {
     const sp = s.span;
     const lengths = { hum: 2.3 * sp, fore: 2.9 * sp, fingers: [4.4, 5.2, 4.6, 3.5].map((x) => x * sp) };
     const boneMat = mat(s.bone, { roughness: 0.6 });
-    const memMat = new THREE.MeshStandardMaterial({ color: s.wing, side: THREE.DoubleSide, flatShading: true, roughness: 0.7, metalness: 0, emissive: new THREE.Color(s.glow), emissiveIntensity: 0 });
+    const memMat = new THREE.MeshStandardMaterial({ color: s.wing, side: THREE.DoubleSide, flatShading: true, roughness: 0.65, metalness: 0, emissive: new THREE.Color(s.wing), emissiveIntensity: 0.35 });
     this.wingMat = memMat;
     for (const side of [-1, 1]) {
       const pts = 13; // fan centre (wrist) + 12 rim points

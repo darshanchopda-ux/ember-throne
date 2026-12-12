@@ -9,6 +9,7 @@ import { Boss } from '../actors/boss.js';
 import { Dragon, DRAGON_STYLES } from '../actors/dragon.js';
 import { ENVIRONMENTS } from '../world/environments.js';
 import { mulberry32 } from '../engine/noise.js';
+import { FlameStream } from '../fx/fire.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 const store = {
@@ -22,6 +23,8 @@ export class Game {
     this.dragon = new Dragon(DRAGON_STYLES.player);
     this.scene.add(this.dragon.root);
     this.player = new Player(this.dragon);
+    this.flame = new FlameStream(this.scene, { length: 60, radius: 9.5, light: this.view.q.shadows });
+    this.mouth = new THREE.Vector3();
     this.chase = new ChaseCamera(this.view.camera);
     this.telemetry = new Telemetry();
     this.enemies = [];
@@ -64,12 +67,20 @@ export class Game {
     this.atmos.apply(env, this.view.q);
     this.islands = this.arch.build(env, seed, this.view.q);
     this.clouds.apply(env, this.view.q, this.islands, mulberry32(seed + 3));
-    this.view.setBloom(act >= 4 ? 0.75 : 0.55, act >= 4 ? 0.75 : 0.82);
+    this.view.setBloom(act >= 4 ? 0.7 : 0.45, act >= 4 ? 0.8 : 0.88);
+    this.view.setGrade(act);
     this.clearEnemies();
     this.effects.clear();
     this.combat.clear();
     this.audio.mood(act);
     this.lightningT = 4;
+    // the menu/story flyby circles r=170 around (0, -40): fly above every island near that circle
+    let alt = 70;
+    for (const isl of this.islands) {
+      const d = Math.abs(Math.hypot(isl.position.x, isl.position.z + 40) - 170);
+      if (d < isl.radius + 70) alt = Math.max(alt, isl.topY + 45);
+    }
+    this.cineAlt = alt;
   }
 
   clearEnemies() {
@@ -84,6 +95,7 @@ export class Game {
     const pos = new THREE.Vector3(Math.cos(a) * 380, 90, Math.sin(a) * 380);
     this.player.reset(pos, Math.atan2(-pos.x, -pos.z));
     this.player.invuln = 2.5;
+    this.respawning = false;
     this.dragon.root.visible = true;
     this.chase.first = true;
   }
@@ -92,6 +104,9 @@ export class Game {
   async startRun() {
     this.audio.start();
     this.run = R.newRun();
+    this.respawning = false;
+    this.quitting = false;
+    this.hud.resetRun();
     this.choices = [];
     this.betrayal = null;
     this.betrayalP = null;
@@ -99,6 +114,7 @@ export class Game {
     this.screens.loading(this.ai.live ? 'The storyteller is writing your saga…' : 'Unrolling an old saga…');
     const last = store.get('ember.lastSaga', null);
     const { saga, source } = await this.ai.saga({ gore: this.gore, exclude: last ? [last] : [] });
+    if (!saga) { this.screens.hideAll(); this.onQuit('Could not load a saga. Check that the server is running, then try again.'); return; }
     this.saga = saga;
     this.sagaSource = source;
     store.set('ember.lastSaga', saga.id);
@@ -112,11 +128,12 @@ export class Game {
         this.choices.push({ after: inter.after, option: 0, favors: o.favors, slights: o.slights });
       }
     }
+    const run = this.run;
     for (let act = startAct; act <= R.TOTAL_ACTS; act++) {
       const ok = await this.playAct(act);
-      if (!ok) break;
+      if (!ok || this.run !== run) break;
     }
-    this.finish();
+    if (this.run === run && !run.finished) this.finish();
   }
 
   member(id) { return this.saga.circle.find((m) => m.id === id); }
@@ -134,11 +151,13 @@ export class Game {
     this.buildWorld(act, this.seed + act * 101);
     this.respawn();
     this.state = 'story';
+    this.cineSnap = true; // new act, new world: the story camera starts fresh
     this.hud.show(false);
     this.input.showTouch(false);
+    const lastActPlay = this.telemetry.summary(); // the director plans wave 1 from how you fought last act
     this.telemetry.reset();
     const speaker = R.speakerForAct(act);
-    const traitor = this.betrayal ? this.betrayal.traitor : null;
+    const betrayalP = act === 4 ? (this.betrayalP || this.ai.betrayal({ saga: this.saga, choices: this.choices, gore: this.gore })) : null;
     // The very first fight is a scouting flight: the director has not seen the player yet, so it only watches.
     let planP = act === 1
       ? Promise.resolve({
@@ -149,12 +168,12 @@ export class Game {
           groups: [{ type: 'wyvern', count: 4, formation: 'vee', approach: 'front', behavior: 'aggressive' }],
         },
       })
-      : this.ai.plan({ act, wave: 1, kind: 'wave', telemetry: this.telemetry.summary(), speaker, sagaId: this.saga.id, traitor });
+      : Promise.resolve(betrayalP).then((b) => this.ai.plan({ act, wave: 1, kind: 'wave', telemetry: lastActPlay, speaker, sagaId: this.saga.id, traitor: (b || this.betrayal || {}).traitor || null }));
 
     const actInfo = this.saga.acts.find((a) => a.act === act) || { title: ENVIRONMENTS[act].name, island: '', intro: '' };
     if (act === 4) {
       this.screens.loading('The feast hall falls silent…');
-      this.betrayal = await (this.betrayalP || this.ai.betrayal({ saga: this.saga, choices: this.choices, gore: this.gore }));
+      this.betrayal = await betrayalP;
       await this.screens.story({ title: `Act IV: ${actInfo.title}`, lines: this.betrayal.scene.lines.map((l) => this.speakerLine(l)) });
     } else {
       await this.screens.story({ title: `Act ${ROMAN[act]}: ${actInfo.title}`, lines: [{ who: '', text: actInfo.intro }] });
@@ -175,6 +194,7 @@ export class Game {
     for (let w = 1; w <= R.WAVES_PER_ACT; w++) {
       this.hud.setAct(`Act ${ROMAN[act]} · ${actInfo.title}`, `Wave ${w} of ${R.WAVES_PER_ACT}`);
       const res = await planP;
+      if (run.over) return false;
       this.lastDirector = res;
       this.nextPlanP = null;
       this.nextPlanArgs = w < R.WAVES_PER_ACT
@@ -191,6 +211,7 @@ export class Game {
     // the boss
     this.hud.setAct(`Act ${ROMAN[act]} · ${actInfo.title}`, 'Boss');
     const bossRes = await planP;
+    if (run.over) return false;
     this.lastDirector = bossRes;
     this.spawnBoss(act, bossRes.plan);
     const out = await this.stage('boss');
@@ -236,6 +257,7 @@ export class Game {
 
   stage(kind) {
     this.stageKind = kind;
+    if (this.run.over) return Promise.resolve('gameover'); // quit or fell while the director was still thinking
     return new Promise((resolve) => { this.stageResolve = resolve; });
   }
 
@@ -256,7 +278,7 @@ export class Game {
   }
 
   houseColors() {
-    const h = this.saga.houses.find((x) => x.name === this.saga.usurper.house) || this.saga.houses[0];
+    const h = this.saga.houses.find((x) => x.id === this.saga.usurper.house || x.name === this.saga.usurper.house) || this.saga.houses[0];
     return h ? h.colors : ['#6b1e22', '#c9a24a'];
   }
 
@@ -274,6 +296,7 @@ export class Game {
       name = (a && a.bossName) || 'The Warlord'; title = (a && a.bossTitle) || ''; color = null;
     }
     const boss = new Boss({ act, plan, name, title, color });
+    boss.flame = new FlameStream(this.scene, { length: 95, radius: 11, light: false });
     const f = new THREE.Vector3(this.player.forward.x, 0, this.player.forward.z).normalize();
     boss.place(this.player.pos.clone().addScaledVector(f, 260).setY(this.player.pos.y + 40), f.clone().negate());
     this.scene.add(boss.object);
@@ -333,7 +356,11 @@ export class Game {
       this.updateCinematic(dt);
     }
     // the world always lives
-    this.effects.update(dt);
+    // the player's breath: a flame stream from the mouth along the aim
+    const p = this.player;
+    this.dragon.mouthWorld(this.mouth);
+    this.flame.update(dt, this.state === 'play' && p.alive && p.breathing, this.mouth, p.forward);
+    this.effects.update(dt, this.view.camera);
     if (this.env && this.env.specials.includes('embers')) this.effects.ambientEmbers(this.player.pos);
     if (this.env && this.env.specials.includes('lightning')) {
       this.lightningT -= dt;
@@ -348,8 +375,9 @@ export class Game {
     // the dragon glides around the hero island while menus and story are up
     const t = this.time * 0.12;
     const r = 170;
-    const pos = new THREE.Vector3(Math.cos(t) * r, 70 + Math.sin(t * 2) * 8, Math.sin(t) * r - 40);
-    const ahead = new THREE.Vector3(Math.cos(t + 0.05) * r, 70, Math.sin(t + 0.05) * r - 40);
+    const alt = this.cineAlt || 70;
+    const pos = new THREE.Vector3(Math.cos(t) * r, alt + Math.sin(t * 2) * 8, Math.sin(t) * r - 40);
+    const ahead = new THREE.Vector3(Math.cos(t + 0.05) * r, alt, Math.sin(t + 0.05) * r - 40);
     this.player.pos.copy(pos);
     this.player.yaw = Math.atan2(ahead.x - pos.x, ahead.z - pos.z);
     this.player.pitch = 0;
@@ -365,6 +393,8 @@ export class Game {
     const want = new THREE.Vector3().copy(pos).add(new THREE.Vector3(Math.cos(ct) * 40, 14, Math.sin(ct) * 40));
     // never let the menu camera pass through an island: climb over it instead
     for (let k = 0; k < 8 && this.arch.collide(want, 8).hit; k++) want.y += 12;
+    // first cinematic frame (page load, or coming back from play): snap, don't glide in from inside an island
+    if (this.cineSnap !== false) { cam.position.copy(want); this.cineSnap = false; }
     cam.position.lerp(want, 1 - Math.exp(-2 * dt));
     cam.up.set(0, 1, 0);
     cam.lookAt(pos);
@@ -409,10 +439,10 @@ export class Game {
         this.respawning = true;
         this.telemetry.died();
         const outcome = R.loseLife(run);
-        if (outcome === 'gameover') { this.endStage('gameover'); }
+        if (outcome === 'gameover') { run.over = true; this.endStage('gameover'); }
         else {
           this.hud.callout(`Your dragon falls! ${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left`, 2200);
-          setTimeout(() => { this.respawn(); this.respawning = false; }, 900);
+          setTimeout(() => { if (this.run === run && !run.over) this.respawn(); }, 900);
         }
       }
     }
@@ -468,17 +498,20 @@ export class Game {
     } else if (this.state === 'paused') {
       this.state = 'play';
       this.input.enabled = true;
+      this.input.clearEdges(); // an Esc pressed while paused must not pause again on the first frame
       this.screens.hideAll();
     }
   }
 
   quit() {
-    this.endStage('gameover');
     this.run.over = true;
     this.quitting = true;
+    if (this.stageResolve) this.endStage('gameover');
+    else this.finish(); // between waves (director still thinking): leave now, the act loop stops on its next check
   }
 
   finish() {
+    if (this.run) this.run.finished = true;
     this.state = 'title';
     this.input.enabled = false;
     this.input.showTouch(false);

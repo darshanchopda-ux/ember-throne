@@ -7,6 +7,7 @@ export class Input {
     this.mouse = { x: 0, y: 0, active: false, left: false, right: false };
     this.state = { steerX: 0, steerY: 0, fire: false, boost: false, fireball: false, dodge: 0, pause: false };
     this.edges = { fireball: false, dodge: 0, pause: false };
+    this.padMenu = {};
     this.touch = { stickId: null, ox: 0, oy: 0, x: 0, y: 0, fire: false, boost: false };
     this.invertY = false;
     this.mouseSteer = true;
@@ -101,6 +102,30 @@ export class Input {
     const visible = on && this.isTouch;
     if (this.touchEl) this.touchEl.classList.toggle('visible', visible);
     document.body.classList.toggle('touch-on', visible);
+  }
+
+  clearEdges() {
+    this.edges.fireball = false;
+    this.edges.dodge = 0;
+    this.edges.pause = false;
+  }
+
+  /** Gamepad in menus and story screens: returns 'confirm' (A) or 'start' (Start) on the press, else null. */
+  pollMenuPad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = pads && Array.from(pads).find((p) => p && p.connected);
+    if (!pad) return null;
+    const a = !!(pad.buttons[0] && pad.buttons[0].pressed);
+    const st = !!(pad.buttons[9] && pad.buttons[9].pressed);
+    let out = null;
+    if (a && !this.padMenu.a) out = 'confirm';
+    if (st && !this.padMenu.st) out = 'start';
+    this.padMenu.a = a;
+    this.padMenu.st = st;
+    // the same press must not also fire a fireball or pause once play resumes
+    this.padFb = this.padFb || a;
+    this.padPs = st;
+    return out;
   }
 
   update() {

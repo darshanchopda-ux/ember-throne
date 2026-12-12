@@ -1,6 +1,7 @@
 // Weapons, projectiles and damage. The player's breath is a cone; fireballs home a little (aim assist matters
 // on phones); enemies shoot bolts and acid; bosses call into this for their own attacks.
 import * as THREE from 'three';
+import { makeFireballVisual } from '../fx/fire.js';
 
 export const WEAPONS = {
   breathRange: 56, breathCos: Math.cos(0.32), breathDps: 92,
@@ -40,7 +41,13 @@ export class Combat {
 
   mesh(type) {
     const pool = this.pools[type];
-    const m = pool.pop() || new THREE.Mesh(this.geo[type], this.mat[type]);
+    let m = pool.pop();
+    if (!m) {
+      if (type === 'fireball') m = makeFireballVisual(1.5, 'fire');
+      else if (type === 'bossfire') m = makeFireballVisual(3.2, 'fire');
+      else if (type === 'acid') m = makeFireballVisual(1.1, 'acid');
+      else m = new THREE.Mesh(this.geo[type], this.mat[type]);
+    }
     m.visible = true;
     this.scene.add(m);
     return m;
@@ -125,9 +132,10 @@ export class Combat {
       pr.pos.addScaledVector(pr.vel, dt);
       pr.mesh.position.copy(pr.pos);
       if (pr.type === 'bolt') pr.mesh.quaternion.setFromUnitVectors(tmp.set(0, 0, 1), tmp2.copy(pr.vel).normalize());
-      if (pr.type === 'fireball') this.effects.trail(pr.pos, [4, 1.8, 0.5], 3.2);
-      else if (pr.type === 'bossfire') this.effects.trail(pr.pos, [5, 0.9, 0.3], 6);
-      else if (pr.type === 'acid') this.effects.trail(pr.pos, [0.6, 2.6, 0.3], 2.2);
+      if (pr.mesh.userData.tick) pr.mesh.userData.tick(dt);
+      if (pr.type === 'fireball') this.effects.trail(pr.pos, [1.9, 0.85, 0.25], 3.4);
+      else if (pr.type === 'bossfire') this.effects.trail(pr.pos, [2.0, 0.6, 0.15], 6.5);
+      else if (pr.type === 'acid') this.effects.trail(pr.pos, [0.5, 1.8, 0.25], 2.4);
       let dead = pr.life <= 0;
       if (!dead && pr.owner === 'player') {
         for (const e of c.enemies) {
@@ -161,10 +169,12 @@ export class Combat {
     if (p.alive && !p.dodging) {
       for (const e of c.enemies) {
         if (!e.alive || e.kind === 'tower') continue;
-        if (e.pos.distanceTo(p.pos) < e.radius + 3) {
-          const dealt = p.damage(6);
+        if (e.pos.distanceTo(p.pos) < e.radius + 3 && !(e.ramT > c.time)) {
+          e.ramT = c.time + 0.8; // one knock per contact, the same at any frame rate
+          const big = e.kind === 'airship' || e.kind === 'boss';
+          const dealt = p.damage(big ? 14 : 10);
           if (dealt) this.hooks.onPlayerHurt(dealt, 'collision');
-          this.damageEnemy(e, 15, 'fireball');
+          this.damageEnemy(e, big ? 20 : 30, 'collision');
         }
       }
     }

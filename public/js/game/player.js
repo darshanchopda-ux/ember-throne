@@ -188,6 +188,8 @@ export class Player {
     this.dragon.hurt = 1;
     if (this.hp <= 0) {
       this.alive = false;
+      this.breathing = false;
+      this.boosting = false;
       this.falling = 0;
       this.vel.copy(this.forward).multiplyScalar(this.speed * 0.5);
     }
@@ -210,11 +212,11 @@ export class ChaseCamera {
   update(dt, player) {
     const cam = this.camera;
     const boost = player.boosting ? 1 : 0;
-    const dist = 19 + boost * 5;
-    const height = 6.5;
+    const dist = 20 + boost * 5;
+    const height = 9.5; // high enough to look down the breath, so it reads as a cone of fire, not a glowing dot
     // follow position: behind along the flight path, lifted, eased (frame-rate independent)
     const desired = FWD.copy(player.forward).multiplyScalar(-dist).add(player.pos).addScaledVector(RIGHT.set(0, 1, 0), height);
-    const lookAt = new THREE.Vector3().copy(player.pos).addScaledVector(player.forward, 24).addScaledVector(player.up, 2);
+    const lookAt = new THREE.Vector3().copy(player.pos).addScaledVector(player.forward, 30).addScaledVector(player.up, 0.5);
     if (this.first) { this.pos.copy(desired); this.look.copy(lookAt); this.first = false; }
     this.pos.lerp(desired, 1 - Math.exp(-6.5 * dt));
     this.look.lerp(lookAt, 1 - Math.exp(-11 * dt));

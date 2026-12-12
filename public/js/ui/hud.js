@@ -79,6 +79,17 @@ export class Hud {
 
   show(on) { this.root.hidden = !on; this.canvas.hidden = !on; }
 
+  /** A new run: no score rolling down from the last one, no stale subtitles or callouts. */
+  resetRun() {
+    this.displayScore = 0;
+    this.subQueue = [];
+    this.subTimer = 0;
+    this.calloutTimer = 0;
+    this.shownLives = -1;
+    if (this.calloutEl) this.calloutEl.textContent = '';
+    if (this.sub) this.sub.hidden = true;
+  }
+
   resize() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = window.innerWidth * dpr;

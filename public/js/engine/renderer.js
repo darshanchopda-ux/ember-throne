@@ -4,6 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GradeShader, GRADES } from '../fx/grade.js';
 
 export const QUALITY = {
   low: { pixelRatio: 1, shadows: false, shadowSize: 0, bloom: false, msaa: 0, clouds: 50, trees: 0.4, particles: 0.5 },
@@ -49,8 +51,22 @@ export class View {
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.6, 0.82);
       this.composer.addPass(this.bloom);
       this.composer.addPass(new OutputPass()); // tone mapping + sRGB happen here when post-processing
-    }
+      this.grade = new ShaderPass(GradeShader);
+      this.composer.addPass(this.grade);       // final look: contrast, saturation, split toning, vignette, grain
+    } else this.grade = null;
     this.resize();
+  }
+
+  setGrade(act) {
+    if (!this.grade) return;
+    const g = GRADES[act] || GRADES[1];
+    const u = this.grade.uniforms;
+    u.uContrast.value = g.contrast;
+    u.uSaturation.value = g.saturation;
+    u.uVignette.value = g.vignette;
+    u.uShadowTint.value.set(...g.shadow);
+    u.uHighTint.value.set(...g.high);
+    u.uLift.value = g.lift;
   }
 
   setBloom(strength, threshold) {
@@ -77,6 +93,7 @@ export class View {
   render(scene) {
     if (this.composer) {
       this.renderPass.scene = scene;
+      if (this.grade) this.grade.uniforms.uTime.value = performance.now() / 1000;
       this.composer.render();
     } else {
       this.renderer.render(scene, this.camera);

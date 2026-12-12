@@ -52,6 +52,9 @@ export class Boss {
     this.dragon = new Dragon(style);
     this.object = this.dragon.root;
     this.moveCount = 0;
+    this.flame = null;      // a FlameStream, attached by the game (it needs the scene)
+    this.breathing = false;
+    this.breathDir = new THREE.Vector3(0, 0, 1);
   }
 
   place(pos, facing) {
@@ -96,6 +99,7 @@ export class Boss {
     const dt = ctx.dt;
     const d = this.dragon;
     if (!this.alive) {
+      if (this.flame) this.flame.update(dt, false, this.pos, this.forward);
       this.dying += dt;
       this.vel.y -= 30 * dt;
       this.pos.addScaledVector(this.vel, dt);
@@ -106,6 +110,7 @@ export class Boss {
       if (Math.random() < 0.22) ctx.effects.explosion(tmp.copy(this.pos).add(new THREE.Vector3((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 20)), 0.6, 'flesh');
       return this.dying > 4;
     }
+    this.breathing = false;
     const p = ctx.player;
     const aggression = this.phase.aggression ?? 0.6;
     const pace = this.enraged ? 1.35 : 1;
@@ -136,8 +141,9 @@ export class Boss {
             d.jaw = 1;
             const mouth = d.mouthWorld(new THREE.Vector3());
             const dir = tmp2.subVectors(p.pos, mouth).normalize().lerp(this.forward, 0.5).normalize();
-            ctx.effects.breath(mouth, dir, this.vel, 2.2);
-            ctx.effects.breath(mouth, dir, this.vel, 1.2);
+            this.breathing = true;
+            this.breathDir.copy(dir);
+            ctx.effects.breath(mouth, dir, this.vel, 1.3);
             const cos = tmp.subVectors(p.pos, mouth).normalize().dot(dir);
             if (mouth.distanceTo(p.pos) < 85 && cos > Math.cos(0.32)) ctx.combat.bossHit(26 * dt * pace, 'breath');
           }
@@ -251,6 +257,7 @@ export class Boss {
     this.pos.addScaledVector(this.vel, dt);
     if (this.burn > 0) { this.burn -= dt; ctx.combat.burnTick(this, 9 * dt); }
     this.sync(dt);
+    if (this.flame) this.flame.update(dt, this.breathing, this.dragon.mouthWorld(new THREE.Vector3()), this.breathDir);
     return false;
   }
 
@@ -267,5 +274,5 @@ export class Boss {
     d.update(dt);
   }
 
-  dispose() { this.dragon.dispose(); }
+  dispose() { this.dragon.dispose(); if (this.flame) this.flame.dispose(); }
 }
