@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 export const SKIES = {
   1: 'kloofendal_misty_morning_puresky',
@@ -17,7 +18,8 @@ export const assets = { sky: {}, tex: {}, rocks: [], dragon: null, pines: [], re
 
 // "Dragon flying" by NORBERTO-3D (sketchfab.com/norberto3d), CC-BY-4.0: a sculpted dragon and armoured rider whose
 // 1.7 s wingbeat is baked into 51 morph-target frames. See public/assets/models/dragon_flying/license.txt.
-const DRAGON_URL = '/assets/models/dragon_flying/scene.gltf';
+// Meshopt-compressed GLB (gltf-transform optimize: 9.5 MB -> 3.2 MB); hierarchy, names and the morph clip kept.
+const DRAGON_URL = '/assets/models/dragon_flying/dragon.glb';
 const DRAGON_BODY = 'yh_rd_long001'; // the beast's meshes; everything else is the rider and his gear
 
 /** Measure the dragon once, over the whole wingbeat: wingspan, centre, and where its snout is. */
@@ -100,7 +102,7 @@ function loadTex(loader, url, srgb, maxAniso) {
 /**
  * @param {object} [opts]
  * @param {boolean} [opts.full] high quality: 2K skies and the realistic EZ-Tree pines. Otherwise 1K skies (made by
- *   scripts/hdr-half.mjs) and no pine generator, which keeps a phone's download near 25 MB instead of 45 MB.
+ *   scripts/hdr-half.mjs) and no pine generator, which keeps a phone's download near 11 MB instead of 38 MB.
  */
 export async function loadAssets(renderer, onProgress = () => {}, { full = true } = {}) {
   if (assets.ready) return assets;
@@ -140,7 +142,7 @@ export async function loadAssets(renderer, onProgress = () => {}, { full = true 
     });
     tick();
   });
-  const dragonJob = new GLTFLoader().loadAsync(DRAGON_URL).then((g) => { assets.dragon = prepareDragon(g); tick(); })
+  const dragonJob = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(DRAGON_URL).then((g) => { assets.dragon = prepareDragon(g); tick(); })
     .catch((err) => { console.warn('Dragon model failed to load; using the procedural dragon', err); tick(); });
   // realistic near-camera pines from EZ-Tree (MIT, github.com/dgreenheck/ez-tree), two variants, generated once
   const pineJob = (full ? import('@dgreenheck/ez-tree') : Promise.reject(new Error('skipped below high quality'))).then(({ Tree }) => {

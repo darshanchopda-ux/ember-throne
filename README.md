@@ -21,16 +21,17 @@ code. A small Node/Express server serves the game and makes every AI call; keys 
 * **Dragon and rider:** This work is based on "Dragon flying"
   (https://sketchfab.com/3d-models/dragon-flying-78f809b98bbe426e94d4024dc894b206) by NORBERTO-3D
   (https://sketchfab.com/norberto3d) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Used for the
-  player, the bosses and (tinted, without the rider) the enemy dragons; its licence file is in
-  `public/assets/models/dragon_flying/`.
+  player, the bosses and (tinted, without the rider) the enemy dragons. Compressed to `dragon.glb` with gltf-transform
+  (meshopt; geometry, names and animation unchanged); its licence file is in `public/assets/models/dragon_flying/`.
 * **Near-camera pines:** generated at load time with [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Dan Greenheck (MIT).
 * **Ambient occlusion:** [N8AO](https://github.com/N8python/n8ao) (ISC).
 * **Volumetric clouds:** written for this game (a raymarched cloud deck with sun-marched self-shadowing).
 * HDR skies (kloofendal_misty_morning, snow_field, table_mountain_1, kloppenheim_07, wasteland_clouds), textures
 (aerial_grass_rock, aerial_rocks_02, snow_field_aerial, rock_face_03, castle_wall_slates) and the rock_moss_set_01 model are
 from [Poly Haven](https://polyhaven.com), released under CC0. They live in `public/assets` and load once at start. Phones and the
-low/medium quality tiers load half-resolution skies made by `scripts/hdr-half.mjs` and skip the pine generator (~17 MB
-download instead of ~45 MB).
+low/medium quality tiers load half-resolution skies made by `scripts/hdr-half.mjs` and skip the pine generator (~11 MB
+download instead of ~38 MB). The dragon is a meshopt-compressed GLB (gltf-transform optimize: 9.5 MB to 3.2 MB), so the
+local server's CSP allows `'wasm-unsafe-eval'` (WebAssembly compile only) for the decoder and `blob:` for its embedded textures.
 
 ## Run it
 

@@ -34,10 +34,11 @@ export function createApp(options = {}) {
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Content-Security-Policy', [
       "default-src 'self'",
-      `script-src 'self' ${hashes}`,
+      // 'wasm-unsafe-eval' lets the meshopt decoder compile its WebAssembly (it does not allow JavaScript eval)
+      `script-src 'self' 'wasm-unsafe-eval' ${hashes}`,
       "style-src 'self'",
       "img-src 'self' data: blob:",
-      "connect-src 'self'",
+      "connect-src 'self' blob:", // textures embedded in the .glb dragon are read from blob: URLs
       "worker-src 'self' blob:",
       "media-src 'self' blob: data:",
       "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
