@@ -40,9 +40,7 @@ const sys = {
 setParticleScale(view);
 window.addEventListener('resize', () => setParticleScale(view));
 
-const game = new Game(sys);
-game.startAct = Number(params.get('act')) || 1; // dev/testing only
-// the HDR skies and terrain scans (~33 MB) load once, before the first world is built
+// the HDR skies and terrain scans (~43 MB) load once, before the game and its dragons are built
 sys.screens.loading('Raising the mountains…');
 try {
   await loadAssets(view.renderer, (p) => sys.screens.loading(`Raising the mountains… ${Math.round(p * 100)}%`));
@@ -51,6 +49,8 @@ try {
   sys.screens.loading('Could not load the world art. Check that the server is running, then reload.');
   throw err;
 }
+const game = new Game(sys);
+game.startAct = Number(params.get('act')) || 1; // dev/testing only
 game.buildWorld(1, 7);
 const { screens, hud, input, audio, ai } = sys;
 input.invertY = store.get('ember.invert', false);

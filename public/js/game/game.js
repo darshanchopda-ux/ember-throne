@@ -6,7 +6,9 @@ import { Combat } from './combat.js';
 import { Telemetry } from './telemetry.js';
 import { spawnWave } from './waves.js';
 import { Boss } from '../actors/boss.js';
-import { Dragon, DRAGON_STYLES } from '../actors/dragon.js';
+import { DRAGON_STYLES } from '../actors/dragon.js';
+import { makeDragon } from '../actors/model-dragon.js';
+import { VolumetricClouds } from '../fx/vclouds.js';
 import { ENVIRONMENTS } from '../world/environments.js';
 import { mulberry32 } from '../engine/noise.js';
 import { FlameStream } from '../fx/fire.js';
@@ -20,7 +22,8 @@ const store = {
 export class Game {
   constructor(sys) {
     Object.assign(this, sys); // view, scene, atmos, clouds, valley, effects, input, hud, screens, audio, ai
-    this.dragon = new Dragon(DRAGON_STYLES.player);
+    this.vclouds = this.view.q.ao ? new VolumetricClouds(this.scene, this.view.q) : null; // medium/high quality only
+    this.dragon = makeDragon(DRAGON_STYLES.player);
     this.scene.add(this.dragon.root);
     this.player = new Player(this.dragon);
     this.flame = new FlameStream(this.scene, { length: 60, radius: 9.5, light: this.view.q.shadows });
@@ -70,6 +73,7 @@ export class Game {
     this.atmos.apply(env, this.view.q);
     this.islands = this.valley.build(env, seed, this.view.q); // landmarks: the castle and the lookout hills
     this.clouds.apply(env, this.view.q, this.valley, mulberry32(seed + 3));
+    if (this.vclouds) this.vclouds.apply(env.vclouds, this.atmos);
     this.effects.setWeather(env.specials.includes('snow') ? 'snow' : null);
     this.view.setBloom(act >= 4 ? 0.7 : 0.45, act >= 4 ? 0.8 : 0.88);
     this.view.setGrade(act);
@@ -374,7 +378,8 @@ export class Game {
     }
     this.atmos.update(dt, this.view.camera.position);
     this.clouds.update(dt, this.time, this.view.camera.position);
-    this.valley.update(dt, this.time);
+    if (this.vclouds) this.vclouds.update(dt, this.view.camera);
+    this.valley.update(dt, this.time, this.view.camera);
   }
 
   updateCinematic(dt) {

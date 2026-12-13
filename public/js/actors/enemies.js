@@ -1,7 +1,8 @@
 // Enemies: wyverns / spitters / elites (procedural dragons with steering AI), airships, ballista towers.
 // Behaviours match the war director's vocabulary: aggressive, flank, kite, ambush, guard.
 import * as THREE from 'three';
-import { Dragon, DRAGON_STYLES } from './dragon.js';
+import { DRAGON_STYLES } from './dragon.js';
+import { makeDragon } from './model-dragon.js';
 
 export const ENEMY_STATS = {
   wyvern: { hp: 40, speed: 50, radius: 4, score: 100, bite: 6, turn: 1.85 },
@@ -57,7 +58,7 @@ export class Beast extends Enemy {
     this.speed = st.speed * (opts.speedScale || 1);
     this.turnRate = st.turn;
     this.behavior = opts.behavior || 'aggressive';
-    this.dragon = new Dragon(DRAGON_STYLES[kind]);
+    this.dragon = makeDragon(DRAGON_STYLES[kind]);
     this.object = this.dragon.root;
     this.forward = new THREE.Vector3(0, 0, 1);
     this.biteCD = 1 + Math.random();

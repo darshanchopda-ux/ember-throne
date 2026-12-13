@@ -17,7 +17,16 @@ around a river (lava in the last act) and a ruined castle on a crag, lit by a re
 and castle-stone surfaces use CC0 photo-scanned textures; the dragons, trees, castle, airships, fire and weather are generated in
 code. A small Node/Express server serves the game and makes every AI call; keys never reach the browser.
 
-**Art credits:** HDR skies (kloofendal_misty_morning, snow_field, table_mountain_1, kloppenheim_07, wasteland_clouds), textures
+**Art credits:**
+* **Dragon and rider:** This work is based on "Dragon flying"
+  (https://sketchfab.com/3d-models/dragon-flying-78f809b98bbe426e94d4024dc894b206) by NORBERTO-3D
+  (https://sketchfab.com/norberto3d) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Used for the
+  player, the bosses and (tinted, without the rider) the enemy dragons; its licence file is in
+  `public/assets/models/dragon_flying/`.
+* **Near-camera pines:** generated at load time with [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Dan Greenheck (MIT).
+* **Ambient occlusion:** [N8AO](https://github.com/N8python/n8ao) (ISC).
+* **Volumetric clouds:** written for this game (a raymarched cloud deck with sun-marched self-shadowing).
+* HDR skies (kloofendal_misty_morning, snow_field, table_mountain_1, kloppenheim_07, wasteland_clouds), textures
 (aerial_grass_rock, aerial_rocks_02, snow_field_aerial, rock_face_03, castle_wall_slates) and the rock_moss_set_01 model are
 from [Poly Haven](https://polyhaven.com), released under CC0. They live in `public/assets` (about 33 MB) and load once at start.
 
@@ -122,9 +131,11 @@ latency and whether the AI or the fallback produced it, and whether the saga and
 3. **Playtesting was done by an autopilot bot, not a person.** It played acts 1-3 to a loss and acts 4-5 (the betrayal, the
    traitor boss, and the victory screen), with invulnerability or direct damage used to reach the later acts quickly. Difficulty
    balance from act 3 on has not been tuned by hand.
-4. **Frame rate was not measured on real hardware.** The realistic valley is tuned for a desktop or laptop demo: on high quality
-   it draws a 480x480 terrain and up to 15,000 trees (tiled so only visible tiles render). Real phones were not tested, only
-   emulated viewports; the medium/low tiers cut terrain resolution, tree count, shadows, bloom and MSAA.
+4. **Frame rate was only measured in the development browser.** There, on high quality (480x480 terrain, up to 15,000 trees,
+   realistic pines within ~230 units of the camera, ambient occlusion and volumetric clouds), one frame rendered in about 13 ms;
+   without the near pines, about 9 ms. That browser pane was hidden, so treat these as rough. Real phones were not tested, only
+   emulated viewports; medium quality drops the pines and uses cheaper AO and clouds, low drops AO, clouds, shadows and bloom.
+   The dragon's wingbeat is a baked animation, so it cannot open its jaw or bend its neck; it leans into turns instead.
 5. **The game is still playable without any AI.** That is deliberate (offline mode), but it means the AI makes the game different
    every run rather than making it possible at all.
 6. **Gore** swaps sparks for blood particles and asks the storyteller for grimmer text; the visual difference was not

@@ -57,6 +57,11 @@ export function createApp(options = {}) {
   const three = path.join(ROOT, 'node_modules', 'three');
   app.use('/vendor/three/build', express.static(path.join(three, 'build'), { immutable: true, maxAge: '7d' }));
   app.use('/vendor/three/examples/jsm', express.static(path.join(three, 'examples', 'jsm'), { immutable: true, maxAge: '7d' }));
+  // rendering add-ons, served straight from node_modules like three itself
+  const mod = (p) => path.join(ROOT, 'node_modules', p);
+  app.use('/vendor/n8ao', express.static(mod('n8ao/dist'), { immutable: true, maxAge: '7d' }));
+  app.use('/vendor/postprocessing', express.static(mod('postprocessing/build'), { immutable: true, maxAge: '7d' }));
+  app.use('/vendor/ez-tree', express.static(mod('@dgreenheck/ez-tree/build'), { immutable: true, maxAge: '7d' }));
   app.use(express.static(path.join(ROOT, 'public')));
   return app;
 }

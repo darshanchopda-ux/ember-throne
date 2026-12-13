@@ -9,7 +9,7 @@ export const ENVIRONMENTS = {
     fog: ['#f2c8a6', 0.0002], envIntensity: 0.55, exposure: 1.0,
     clouds: { lit: '#fff1e2', shade: '#c99aa3', puff: '#fff4ea' },
     palette: { grass: ['#7fb04c', '#a9c25a'], rock: ['#9b7b62', '#6e5747'], under: '#4d3a39', trees: ['#2f6b3f', '#4d8a3a', '#c98a3a'] },
-    specials: [], hdr: 1, skyIntensity: 1.0, mist: 0.55,
+    specials: [], hdr: 1, vclouds: { coverage: 0.42, base: 820, thickness: 380, sun: 0.3, ambient: 1.0 },  skyIntensity: 1.0, mist: 0.55,
     terrain: { tint: [1, 1, 0.98], snowLine: 340, golden: 0.55, forest: -0.08, treeTint: [1, 1, 1], stoneTint: [1, 0.97, 0.92] },
   },
   2: {
@@ -20,7 +20,7 @@ export const ENVIRONMENTS = {
     fog: ['#bcdcf4', 0.00038], envIntensity: 0.7, exposure: 0.95,
     clouds: { lit: '#ffffff', shade: '#a7bfd8', puff: '#ffffff' },
     palette: { grass: ['#3fa34d', '#74c25a'], rock: ['#8d9298', '#5f656d'], under: '#3c4048', trees: ['#1f5e34', '#2f7d3a', '#5aa04a'] },
-    specials: ['snow'], hdr: 2, skyIntensity: 1.0, mist: 0.45,
+    specials: ['snow'], hdr: 2, vclouds: { coverage: 0.66, base: 760, thickness: 420, density: 1.2, sun: 0.18, ambient: 0.95 },  skyIntensity: 1.0, mist: 0.45,
     terrain: { tint: [0.95, 1, 1.06], snowLine: 30, golden: 0, forest: -0.12, treeSnow: 0.85, treeTint: [0.85, 0.95, 1.0], stoneTint: [0.9, 0.95, 1.02], waterColor: '#1a2a30' },
   },
   3: {
@@ -31,7 +31,7 @@ export const ENVIRONMENTS = {
     fog: ['#e98d72', 0.00045], envIntensity: 0.55, exposure: 1.05,
     clouds: { lit: '#ffc59a', shade: '#8a5a80', puff: '#ffd4b3' },
     palette: { grass: ['#9aa84a', '#c2a14a'], rock: ['#b07457', '#7a4e45'], under: '#4a2e3a', trees: ['#5a6b2f', '#8a7a2f', '#c25a3a'] },
-    specials: [], hdr: 3, skyIntensity: 1.0, mist: 0.3,
+    specials: [], hdr: 3, vclouds: { coverage: 0.46, base: 900, thickness: 380, sun: 0.35, ambient: 0.9 },  skyIntensity: 1.0, mist: 0.3,
     terrain: { tint: [1.06, 1.0, 0.92], snowLine: 380, golden: 1.0, forest: -0.02, treeTint: [1.05, 1, 0.9], stoneTint: [1.05, 0.98, 0.9] },
   },
   4: {
@@ -42,7 +42,7 @@ export const ENVIRONMENTS = {
     fog: ['#3a3348', 0.0009], envIntensity: 0.5, exposure: 1.15,
     clouds: { lit: '#6d6585', shade: '#1d1a28', puff: '#5a5470' },
     palette: { grass: ['#3f5a45', '#55603f'], rock: ['#56505e', '#36323c'], under: '#1f1c24', trees: ['#1f3a2c', '#2a4433', '#3d3a2a'] },
-    specials: ['lightning', 'banners'], hdr: 4, skyIntensity: 2.2, mist: 0.5,
+    specials: ['lightning', 'banners'], hdr: 4, vclouds: { coverage: 0.7, base: 760, thickness: 420, density: 1.3, sun: 0.12, ambient: 0.7 },  skyIntensity: 2.2, mist: 0.5,
     terrain: { tint: [0.62, 0.66, 0.74], snowLine: 300, golden: 0.3, forest: -0.08, treeTint: [0.7, 0.75, 0.8], stoneTint: [0.75, 0.75, 0.82] },
   },
   5: {
@@ -53,7 +53,7 @@ export const ENVIRONMENTS = {
     fog: ['#3a1416', 0.00045], envIntensity: 0.55, exposure: 1.2,
     clouds: { lit: '#c0504a', shade: '#2a0c12', puff: '#8a3a3a' },
     palette: { grass: ['#3a2c2c', '#4a3328'], rock: ['#3e2a2a', '#241818'], under: '#140c0e', trees: ['#2a1a16', '#3a2018', '#5a2a1a'] },
-    specials: ['embers', 'citadel'], hdr: 5, skyIntensity: 0.45, mist: 0.4, fogFromSky: false,
+    specials: ['embers', 'citadel'], hdr: 5, vclouds: { coverage: 0.52, base: 820, thickness: 400, sun: 0.4, ambient: 0.55 },  skyIntensity: 0.45, mist: 0.4, fogFromSky: false,
     terrain: { tint: [0.9, 0.78, 0.72], snowLine: 9999, golden: 0, forest: 0.05, scorch: 0.6, water: 'lava', treeTint: [0.32, 0.27, 0.25], stoneTint: [0.55, 0.45, 0.42] },
   },
 };

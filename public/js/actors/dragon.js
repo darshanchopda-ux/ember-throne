@@ -13,10 +13,10 @@ const v4 = new THREE.Vector3();
 export const DRAGON_STYLES = {
   // obsidian scales with an ember underglow: dark slate like an old storm-dragon, red where the fire lives
   player: { body: '#23262e', belly: '#4a3a32', wing: '#1a1c22', membrane: '#3a1512', bone: '#14151a', horn: '#a89c88', eye: '#ff6a1a', glow: '#ff6a2a', rim: '#8fa4c8', scale: 1, length: 13, span: 1.08, rider: true },
-  wyvern: { body: '#3b4a40', belly: '#7d7458', wing: '#263029', membrane: '#3a4a30', bone: '#141a16', horn: '#b8ad92', eye: '#d4ff4a', glow: '#9aff4a', scale: 0.62, length: 11, span: 0.85, rider: false, wyvern: true },
-  spitter: { body: '#3c3350', belly: '#7a7090', wing: '#241e36', membrane: '#3a2a4a', bone: '#110d18', horn: '#b9b0c8', eye: '#a6ff3a', glow: '#7aff3a', scale: 0.6, length: 11, span: 0.8, rider: false, wyvern: true },
-  elite: { body: '#2b2b33', belly: '#6a5f53', wing: '#1c1c22', membrane: '#3a1a14', bone: '#0e0e12', horn: '#b9a27a', eye: '#ff3a2a', glow: '#ff3a2a', scale: 0.85, length: 12, span: 0.95, rider: true, wyvern: true },
-  boss: { body: '#2b2b33', belly: '#8a7050', wing: '#1a1a20', membrane: '#40140f', bone: '#0b0b0e', horn: '#c8b690', eye: '#ff5a2a', glow: '#ff5a2a', scale: 2.4, length: 14, span: 1.1, rider: true },
+  wyvern: { modelTint: '#9fb894', body: '#3b4a40', belly: '#7d7458', wing: '#263029', membrane: '#3a4a30', bone: '#141a16', horn: '#b8ad92', eye: '#d4ff4a', glow: '#9aff4a', scale: 0.62, length: 11, span: 0.85, rider: false, wyvern: true },
+  spitter: { modelTint: '#b4a2d2', body: '#3c3350', belly: '#7a7090', wing: '#241e36', membrane: '#3a2a4a', bone: '#110d18', horn: '#b9b0c8', eye: '#a6ff3a', glow: '#7aff3a', scale: 0.6, length: 11, span: 0.8, rider: false, wyvern: true },
+  elite: { modelTint: '#8c8c9a', body: '#2b2b33', belly: '#6a5f53', wing: '#1c1c22', membrane: '#3a1a14', bone: '#0e0e12', horn: '#b9a27a', eye: '#ff3a2a', glow: '#ff3a2a', scale: 0.85, length: 12, span: 0.95, rider: true, wyvern: true },
+  boss: { modelTint: '#a0a0ae', body: '#2b2b33', belly: '#8a7050', wing: '#1a1a20', membrane: '#40140f', bone: '#0b0b0e', horn: '#c8b690', eye: '#ff5a2a', glow: '#ff5a2a', scale: 2.4, length: 14, span: 1.1, rider: true },
 };
 
 function mat(color, extra = {}) {

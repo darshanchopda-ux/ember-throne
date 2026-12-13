@@ -222,6 +222,9 @@ export class Valley {
     this.features = [];
     this.blockers = [];
     this.beacons = [];
+    for (const m of this.pineMats || []) m.dispose();
+    this.pineMats = [];
+    this.treeTiles = [];
   }
 
   /** Analytic height: meadows and rolling hills in the middle, a winding river, mountains all around. */
@@ -244,6 +247,8 @@ export class Valley {
       const wall = Math.pow(smoothstep(520, 1750, d), 1.15);
       const peaks = 1 - Math.abs(noise.fbm2(x * 0.0009 - 9, z * 0.0009 + 4, 5));
       h += wall * (260 + 420 * peaks * peaks) + smoothstep(400, 900, d) * 60 * noise.fbm2(x * 0.004, z * 0.004, 3);
+      // the far rim slopes away, so the edge of the terrain mesh never shows as a sheer cut-off wall
+      h *= 1 - 0.75 * smoothstep(SIZE / 2 - 600, SIZE / 2 - 10, Math.max(Math.abs(x), Math.abs(z)));
       // the river cuts a flat-bottomed channel through the valley floor
       const bank = smoothstep(30, 230, rd + noise.noise2(x * 0.006, z * 0.006) * 14);
       h = h * bank + (WATER - 7) * (1 - bank);
@@ -349,8 +354,16 @@ export class Valley {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), v = new THREE.Vector3();
     const tint = new THREE.Color();
     const base = look.treeTint || [1, 1, 1];
-    const TILE = 360;
+    const TILE = 200;
     const tiles = new Map();
+    // near the camera each tile swaps its simple spruces for realistic EZ-Tree pines (high quality, unsnowed acts)
+    const pines = quality.ao === 'Medium' && !look.treeSnow && !look.scorch ? assets.pines : [];
+    const pineMats = pines.map((parts) => parts.map((p) => {
+      const mat = p.material.clone();
+      mat.color.multiply(new THREE.Color(...base));
+      return mat;
+    }));
+    this.treeTiles = [];
     for (const sp of spots) {
       const key = `${Math.floor(sp.x / TILE)},${Math.floor(sp.z / TILE)}`;
       if (!tiles.has(key)) tiles.set(key, []);
@@ -374,7 +387,31 @@ export class Valley {
       trees.castShadow = quality.shadows;
       trees.receiveShadow = true;
       group.add(trees);
+      const tile = { x: 0, z: 0, far: trees, near: [] };
+      for (const sp of list) { tile.x += sp.x / list.length; tile.z += sp.z / list.length; }
+      pines.forEach((parts, vi) => {
+        const mine = list.filter((_, i) => i % pines.length === vi);
+        if (!mine.length) return;
+        parts.forEach((part, pi) => {
+          const inst = new THREE.InstancedMesh(part.geometry, pineMats[vi][pi], mine.length);
+          inst.userData.shared = true;
+          mine.forEach((sp, i) => {
+            q.setFromEuler(e.set(0, rand() * 6.28, 0));
+            m.compose(v.set(sp.x, sp.y - 0.4, sp.z), q, sc.set(sp.s, sp.s * (0.9 + rand() * 0.3), sp.s));
+            inst.setMatrixAt(i, m);
+          });
+          inst.computeBoundingSphere();
+          inst.castShadow = false; // shadow casting from thousands of needle cards costs more than it shows; AO grounds them
+          inst.receiveShadow = true;
+          inst.visible = false;
+          group.add(inst);
+          tile.near.push(inst);
+        });
+      });
+      if (tile.near.length) this.treeTiles.push(tile);
     }
+    this.pineMats = pineMats.flat();
+    this.lodT = 0;
 
     // --- boulders (CC0 mossy rock set)
     if (assets.rocks.length) {
@@ -525,7 +562,22 @@ export class Valley {
     for (const s of spots) this.features.push({ position: s.clone(), radius: 40, topY: s.y, towerSpots: [s] });
   }
 
-  update(dt, time) {
+  /** Level of detail: realistic pines in the tiles around the camera, light spruces everywhere else. */
+  updateTreeLod(camera) {
+    const NEAR = 230;
+    for (const t of this.treeTiles) {
+      const near = Math.hypot(t.x - camera.position.x, t.z - camera.position.z) < NEAR;
+      if (t.far.visible === !near) continue;
+      t.far.visible = !near;
+      for (const n of t.near) n.visible = near;
+    }
+  }
+
+  update(dt, time, camera) {
+    if (camera && this.treeTiles && this.treeTiles.length) {
+      this.lodT -= dt;
+      if (this.lodT <= 0) { this.lodT = 0.2; this.updateTreeLod(camera); }
+    }
     if (this.waterRepeat) {
       this.waterRepeat.offset.x = time * 0.004;
       this.waterRepeat.offset.y = time * 0.002;

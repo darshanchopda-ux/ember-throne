@@ -13,7 +13,55 @@ export const SKIES = {
 };
 const TEXTURE_SETS = ['aerial_grass_rock', 'aerial_rocks_02', 'snow_field_aerial', 'rock_face_03', 'castle_wall_slates'];
 
-export const assets = { sky: {}, tex: {}, rocks: [], ready: false };
+export const assets = { sky: {}, tex: {}, rocks: [], dragon: null, pines: [], ready: false };
+
+// "Dragon flying" by NORBERTO-3D (sketchfab.com/norberto3d), CC-BY-4.0: a sculpted dragon and armoured rider whose
+// 1.7 s wingbeat is baked into 51 morph-target frames. See public/assets/models/dragon_flying/license.txt.
+const DRAGON_URL = '/assets/models/dragon_flying/scene.gltf';
+const DRAGON_BODY = 'yh_rd_long001'; // the beast's meshes; everything else is the rider and his gear
+
+/** Measure the dragon once, over the whole wingbeat: wingspan, centre, and where its snout is. */
+function prepareDragon(gltf) {
+  const scene = gltf.scene;
+  const clip = gltf.animations[0];
+  const mixer = new THREE.AnimationMixer(scene);
+  const action = mixer.clipAction(clip);
+  action.play();
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  const riderNames = [];
+  const snouts = [];
+  scene.traverse((o) => { if (o.isMesh && !o.name.startsWith(DRAGON_BODY)) riderNames.push(o.name); });
+  for (let f = 0; f < 6; f++) {
+    action.time = (f / 6) * clip.duration;
+    mixer.update(0);
+    scene.updateMatrixWorld(true);
+    const frame = new THREE.Box3();
+    const pts = [];
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.name.startsWith(DRAGON_BODY)) return;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 2) {
+        o.getVertexPosition(i, v); // applies the current morph frame
+        v.applyMatrix4(o.matrixWorld);
+        frame.expandByPoint(v);
+        pts.push(v.clone());
+      }
+    });
+    box.union(frame);
+    // the snout: the most forward point near the centre line (wing tips can sweep further forward than the head)
+    const cx = (frame.min.x + frame.max.x) / 2, halfW = (frame.max.x - frame.min.x) * 0.05;
+    let front = null;
+    for (const p of pts) if (Math.abs(p.x - cx) < halfW && (!front || p.z > front.z)) front = p;
+    if (front) snouts.push(front);
+  }
+  mixer.stopAllAction();
+  mixer.uncacheRoot(scene);
+  const size = box.getSize(new THREE.Vector3());
+  const mouth = snouts.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / snouts.length);
+  mouth.z -= size.z * 0.01;
+  return { scene, clip, center: box.getCenter(new THREE.Vector3()), span: size.x, length: size.z, height: size.y, mouth, riderNames };
+}
 
 /** Brightest direction and average horizon colour of an equirect HDR, so the sun light and fog match the photo. */
 function analyseSky(tex) {
@@ -51,7 +99,7 @@ function loadTex(loader, url, srgb, maxAniso) {
 
 export async function loadAssets(renderer, onProgress = () => {}) {
   if (assets.ready) return assets;
-  const total = Object.keys(SKIES).length + TEXTURE_SETS.length * 3 + 1;
+  const total = Object.keys(SKIES).length + TEXTURE_SETS.length * 3 + 3;
   let done = 0;
   const tick = () => onProgress(++done / total);
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -87,7 +135,37 @@ export async function loadAssets(renderer, onProgress = () => {}) {
     });
     tick();
   });
-  await Promise.all([...skyJobs, ...texJobs, rockJob]);
+  const dragonJob = new GLTFLoader().loadAsync(DRAGON_URL).then((g) => { assets.dragon = prepareDragon(g); tick(); })
+    .catch((err) => { console.warn('Dragon model failed to load; using the procedural dragon', err); tick(); });
+  // realistic near-camera pines from EZ-Tree (MIT, github.com/dgreenheck/ez-tree), two variants, generated once
+  const pineJob = import('@dgreenheck/ez-tree').then(({ Tree }) => {
+    for (const seed of [11, 29]) {
+      const t = new Tree();
+      t.loadPreset('Pine Medium');
+      const o = t.options;
+      o.seed = seed;
+      // trimmed from the preset (~20k triangles) to ~4k, with big needle cards so the crown stays full
+      o.branch.children[0] = 44; o.branch.sections[0] = 6; o.branch.sections[1] = 3;
+      o.branch.segments[0] = 5; o.branch.segments[1] = 3;
+      o.leaves.count = 20; o.leaves.size = 4.0; o.leaves.sizeVariance = 0.3;
+      t.generate();
+      const parts = [];
+      t.traverse((m) => {
+        if (!m.isMesh) return;
+        const geo = m.geometry.clone();
+        geo.scale(0.34, 0.34, 0.34); // ~17 units tall, like the spruces it stands in for
+        const src = m.material;
+        const mat = new THREE.MeshStandardMaterial({
+          map: src.map || null, normalMap: src.normalMap || null, alphaTest: src.alphaTest || 0,
+          side: src.side, color: src.color ? src.color.clone() : new THREE.Color(1, 1, 1), roughness: 0.9, metalness: 0,
+        });
+        parts.push({ geometry: geo, material: mat, leaves: src.alphaTest > 0 });
+      });
+      assets.pines.push(parts);
+    }
+    tick();
+  }).catch((err) => { console.warn('EZ-Tree pines unavailable; using spruces everywhere', err); tick(); });
+  await Promise.all([...skyJobs, ...texJobs, rockJob, dragonJob, pineJob]);
   assets.ready = true;
   return assets;
 }

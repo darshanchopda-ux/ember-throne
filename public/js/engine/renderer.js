@@ -5,12 +5,14 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { N8AOPass } from 'n8ao';
 import { GradeShader, GRADES } from '../fx/grade.js';
 
 export const QUALITY = {
   low: { terrainSegs: 160, pixelRatio: 1, shadows: false, shadowSize: 0, bloom: false, msaa: 0, clouds: 50, trees: 0.4, particles: 0.5 },
-  medium: { terrainSegs: 320, pixelRatio: 1.25, shadows: true, shadowSize: 1024, bloom: true, msaa: 2, clouds: 90, trees: 0.7, particles: 0.75 },
-  high: { terrainSegs: 480, pixelRatio: 1.5, shadows: true, shadowSize: 2048, bloom: true, msaa: 4, clouds: 140, trees: 1, particles: 1 },
+  medium: { ao: 'Low', terrainSegs: 320, pixelRatio: 1.25, shadows: true, shadowSize: 1024, bloom: true, msaa: 2, clouds: 90, trees: 0.7, particles: 0.75 },
+  high: { ao: 'Medium', terrainSegs: 480, pixelRatio: 1.5, shadows: true, shadowSize: 2048, bloom: true, msaa: 4, clouds: 140, trees: 1, particles: 1 },
 };
 
 export function detectQuality() {
@@ -44,15 +46,32 @@ export class View {
     this.renderer.shadowMap.enabled = this.q.shadows;
     if (this.composer) { this.composer.dispose(); this.composer = null; }
     if (this.q.bloom) {
-      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.q.msaa });
+      // With ambient occlusion on, N8AO renders the scene itself (it replaces RenderPass) and MSAA cannot apply,
+      // so SMAA smooths edges at the end instead.
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: this.q.ao ? 0 : this.q.msaa });
       this.composer = new EffectComposer(this.renderer, rt);
-      this.renderPass = new RenderPass(null, this.camera);
+      if (this.q.ao) {
+        const ao = new N8AOPass(new THREE.Scene(), this.camera, 1, 1);
+        ao.setQualityMode(this.q.ao);
+        const c = ao.configuration;
+        c.aoRadius = 6;            // world units: contact shadow under trees, castle walls, boulders, the dragon
+        c.distanceFalloff = 1;
+        c.intensity = 2.4;
+        c.halfRes = true;
+        c.gammaCorrection = false; // OutputPass converts to sRGB later
+        this.ao = ao;
+        this.renderPass = ao;
+      } else {
+        this.ao = null;
+        this.renderPass = new RenderPass(null, this.camera);
+      }
       this.composer.addPass(this.renderPass);
       this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.6, 0.82);
       this.composer.addPass(this.bloom);
       this.composer.addPass(new OutputPass()); // tone mapping + sRGB happen here when post-processing
       this.grade = new ShaderPass(GradeShader);
       this.composer.addPass(this.grade);       // final look: contrast, saturation, split toning, vignette, grain
+      if (this.q.ao) this.composer.addPass(new SMAAPass());
     } else this.grade = null;
     this.resize();
   }

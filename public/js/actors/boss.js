@@ -1,7 +1,8 @@
 // A boss dragon that executes a BossPlan: three phases, each a set of moves chosen by the war director.
 // Every attack is telegraphed (a callout + a wind-up) so a skilled player can read and dodge it.
 import * as THREE from 'three';
-import { Dragon, DRAGON_STYLES } from './dragon.js';
+import { DRAGON_STYLES } from './dragon.js';
+import { makeDragon } from './model-dragon.js';
 
 const BOSS_HP = { 1: 950, 2: 1350, 3: 1750, 4: 2300, 5: 3100 };
 const tmp = new THREE.Vector3();
@@ -47,9 +48,13 @@ export class Boss {
     this.bank = 0;
     this.hitFlash = 0;
     const style = { ...DRAGON_STYLES.boss };
-    if (color) { style.body = color; style.wing = new THREE.Color(color).multiplyScalar(0.45).getStyle(); }
+    if (color) {
+      style.body = color; style.wing = new THREE.Color(color).multiplyScalar(0.45).getStyle();
+      // the sculpted model's red hide is multiplied by this: a light version of the house colour
+      style.modelTint = new THREE.Color('#ffffff').lerp(new THREE.Color(color), 0.55).getStyle();
+    }
     if (eye) style.eye = eye;
-    this.dragon = new Dragon(style);
+    this.dragon = makeDragon(style);
     this.object = this.dragon.root;
     this.moveCount = 0;
     this.flame = null;      // a FlameStream, attached by the game (it needs the scene)

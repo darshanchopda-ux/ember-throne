@@ -15,6 +15,7 @@ const TEMPLATE = `
     <p class="status" id="title-status"></p>
     <p class="status" id="title-high"></p>
     <p class="cw">Contains fantasy violence. Gore is off by default (Settings).</p>
+    <p class="cw">Dragon: “Dragon flying” by NORBERTO-3D, CC BY 4.0 · Skies and textures: Poly Haven, CC0</p>
   </div>
 </section>
 
