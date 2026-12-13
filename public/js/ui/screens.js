@@ -9,8 +9,16 @@ const TEMPLATE = `
     <p class="tag">Ride your dragon through a war of five realms. One of your own will turn on you. The AI decides who.</p>
     <div class="menu">
       <button class="btn primary" data-act="play">Take to the skies</button>
+      <button class="btn" data-act="acts" id="btn-acts" hidden>Replay an act</button>
       <button class="btn" data-act="howto">How to play</button>
       <button class="btn" data-act="settings">Settings</button>
+    </div>
+    <div class="rules-card" aria-label="Rules and controls">
+      <p><b>Goal</b> Win five acts (two waves, then a boss, each harder than the last) and take the Ember Throne.</p>
+      <p><b>Lives</b> 3. Your dragon falls when its health runs out; the third fall loses the war.</p>
+      <p><b>Score</b> Kills x combo (up to x5), act bonuses, and a speed bonus that counts down from 7:00 each act.</p>
+      <p class="ctl-desktop"><b>Controls</b> Mouse or WASD to fly · hold click to breathe fire · right click fireball · Shift boost · Space roll · Esc pause</p>
+      <p class="ctl-touch"><b>Controls</b> Drag on the left half to fly · FIRE, BLAST, BOOST and ROLL buttons on the right</p>
     </div>
     <p class="status" id="title-status"></p>
     <p class="status" id="title-high"></p>
@@ -88,13 +96,21 @@ const TEMPLATE = `
   </div>
 </section>
 
+<dialog id="d-acts" aria-labelledby="acts-h"><form method="dialog" class="dlg">
+  <h2 id="acts-h">Replay an act</h2>
+  <p>Start the war at any act you have reached. Earlier choices are made for you, so the betrayal may differ.</p>
+  <div class="act-list" id="act-list"></div>
+  <div class="dlg-actions"><button class="btn" value="cancel">Back</button></div>
+</form></dialog>
+
 <dialog id="d-howto" aria-labelledby="howto-h"><form method="dialog" class="dlg">
   <h2 id="howto-h">How to play</h2>
   <h3>Goal</h3><p>Win the war of the five realms. Each act has two waves of the usurper's forces and then a boss. Survive all five acts to take the Ember Throne. One of your inner circle will betray you before the fourth battle; who it is depends on the choices you make between acts.</p>
   <h3>Flying</h3><p><b>Desktop:</b> point the mouse where you want to fly (or W A S D / arrows). <b>Hold left click</b> (or J) to breathe fire, <b>right click</b> (or F) to hurl a fireball, <b>Shift</b> to boost, <b>Space</b> to barrel-roll (you can't be hurt mid-roll). <b>Phone:</b> drag anywhere on the left half to steer; use the FIRE, BLAST, BOOST and ROLL buttons. Gamepads work too.</p>
   <h3>Lives</h3><p>Your dragon can fall three times. If its health runs out it falls, and you rejoin the fight with a fresh dragon. On the third fall the war is lost.</p>
   <h3>Fire</h3><p>Breath scorches everything in front of you and sets beasts alight, but drains your flame meter; let it refill. Fireballs home in on the target in your brackets.</p>
-  <h3>Score</h3><p>Every kill scores glory, multiplied by your combo (chain kills within four seconds for up to x5). Clearing an act adds 1,000 x the act number, +1,500 if you didn't fall, plus a speed bonus. Ranks: Squire, Dragonrider, Wyrmlord, Legend of the Ember Throne.</p>
+  <h3>Score</h3><p>Every kill scores glory, multiplied by your combo (chain kills within four seconds for up to x5). Clearing an act adds 1,000 x the act number, +1,500 if you didn't fall, plus a speed bonus: the timer under your score counts it down from 7:00, so the faster you clear an act the more you keep. Power-ups dropped by fallen enemies give health, flame, a shield or (rarely) an extra life. Ranks: Squire, Dragonrider, Wyrmlord, Legend of the Ember Throne.</p>
+  <h3>Replay</h3><p><b>Ride again</b> after any ending, or <b>Replay an act</b> from the title screen to start at any act you have reached and chase your best score.</p>
   <h3>The AI</h3><p>An AI war director studies how you fight and builds each wave and boss to counter you; an AI storyteller writes the saga and decides who betrays you. Open <b>AI</b> in the top bar to see what it's thinking.</p>
   <div class="dlg-actions"><button class="btn primary" value="ok">Got it</button></div>
 </form></dialog>
@@ -144,7 +160,28 @@ export class Screens {
     this.show('loading');
   }
 
-  title({ status, high }) {
+  /** Fill the act picker: one button per act reached; resolves with the act number, or 0 if cancelled. */
+  pickAct(maxAct, names) {
+    const list = $('#act-list');
+    list.textContent = '';
+    const d = $('#d-acts');
+    return new Promise((resolve) => {
+      for (let a = 1; a <= maxAct; a++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn';
+        b.textContent = `Act ${['', 'I', 'II', 'III', 'IV', 'V'][a]} · ${names[a] || ''}`;
+        b.addEventListener('click', () => { d.close(); resolve(a); }, { once: true });
+        list.appendChild(b);
+      }
+      d.addEventListener('close', () => resolve(0), { once: true });
+      d.showModal();
+    });
+  }
+
+  title({ status, high, maxAct = 1 }) {
+    $('#btn-acts').hidden = maxAct < 2;
+    document.body.classList.toggle('is-touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
     $('#title-status').textContent = status;
     $('#title-high').textContent = high ? `Highest glory: ${high.toLocaleString('en-US')}` : '';
     this.show('title');
@@ -269,9 +306,15 @@ export class Screens {
       if (director.plan.tactic) p(`Tactic: ${director.plan.tactic}`);
       if (director.plan.groups) p(`Sent: ${director.plan.groups.map((g) => `${g.count} ${g.type}${g.count > 1 ? 's' : ''} (${g.formation}, from ${g.approach}, ${g.behavior})`).join('; ')}`);
       if (director.plan.phases) p(`Boss phases: ${director.plan.phases.map((ph) => ph.moves.join(' + ')).join('  /  ')}`);
+      if (director.rag && director.rag.sources && director.rag.sources.length) {
+        // retrieval-augmented: the war-manual pages pulled for your habits and given to the AI with your telemetry
+        p(`Consulted the war manual: ${director.rag.sources.map((s) => s.title).join(' · ')}`, 'muted');
+      }
     } else p('No plan yet: start a wave.', 'muted');
     h('The storyteller');
     p(story ? `This saga ("${story.realm}") was ${story.source === 'ai' ? 'written by the AI for this run' : 'taken from the hand-written archive'}.` : 'No saga yet.');
+    if (story && story.rag && story.rag.sources && story.rag.sources.length) p(`Lore it drew on: ${story.rag.sources.map((s) => s.title).join(' · ')}`, 'muted');
+    if (story && story.betrayalRag && story.betrayalRag.sources && story.betrayalRag.sources.length) p(`Precedents it weighed for the betrayal: ${story.betrayalRag.sources.map((s) => s.title).join(' · ')}`, 'muted');
     if (story && story.traitor) p(`The traitor (${story.traitor}) was chosen ${story.betrayalSource === 'ai' ? 'by the AI, weighing whom your choices slighted' : 'by the rules: whoever your choices slighted most'}.`);
   }
 }

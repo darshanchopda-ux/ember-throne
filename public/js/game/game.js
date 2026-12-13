@@ -9,6 +9,7 @@ import { Boss } from '../actors/boss.js';
 import { DRAGON_STYLES } from '../actors/dragon.js';
 import { makeDragon } from '../actors/model-dragon.js';
 import { VolumetricClouds } from '../fx/vclouds.js';
+import { PowerUps } from '../fx/powerups.js';
 import { ENVIRONMENTS } from '../world/environments.js';
 import { mulberry32 } from '../engine/noise.js';
 import { FlameStream } from '../fx/fire.js';
@@ -24,6 +25,7 @@ export class Game {
     Object.assign(this, sys); // view, scene, atmos, clouds, valley, effects, input, hud, screens, audio, ai
     this.vclouds = this.view.q.ao ? new VolumetricClouds(this.scene, this.view.q) : null; // medium/high quality only
     this.dragon = makeDragon(DRAGON_STYLES.player);
+    this.powerups = new PowerUps(this.scene);
     this.scene.add(this.dragon.root);
     this.player = new Player(this.dragon);
     this.flame = new FlameStream(this.scene, { length: 60, radius: 9.5, light: this.view.q.shadows });
@@ -78,6 +80,7 @@ export class Game {
     this.view.setBloom(act >= 4 ? 0.7 : 0.45, act >= 4 ? 0.8 : 0.88);
     this.view.setGrade(act);
     this.clearEnemies();
+    this.powerups.clear();
     this.effects.clear();
     this.combat.clear();
     this.audio.mood(act);
@@ -93,6 +96,7 @@ export class Game {
   }
 
   clearEnemies() {
+    if (this.powerups) this.powerups.clear();
     for (const e of this.enemies) { this.scene.remove(e.object); e.dispose(); }
     this.enemies.length = 0;
     this.boss = null;
@@ -123,10 +127,12 @@ export class Game {
     this.seed = Math.floor(Math.random() * 1e9);
     this.screens.loading(this.ai.live ? 'The storyteller is writing your saga…' : 'Unrolling an old saga…');
     const last = store.get('ember.lastSaga', null);
-    const { saga, source } = await this.ai.saga({ gore: this.gore, exclude: last ? [last] : [] });
+    const sagaRes = await this.ai.saga({ gore: this.gore, exclude: last ? [last] : [] });
+    const { saga, source } = sagaRes;
     if (!saga) { this.screens.hideAll(); this.onQuit('Could not load a saga. Check that the server is running, then try again.'); return; }
     this.saga = saga;
     this.sagaSource = source;
+    this.sagaRag = sagaRes.rag || null;
     store.set('ember.lastSaga', saga.id);
     // dev/testing: ?act=N starts at act N with the first option taken at every earlier interlude
     const startAct = Math.min(R.TOTAL_ACTS, Math.max(1, Math.floor(this.startAct || 1)));
@@ -192,6 +198,7 @@ export class Game {
 
     this.actStart = this.time;
     run.actStart = this.time;
+    if (act > store.get('ember.maxAct', 1)) store.set('ember.maxAct', act); // unlocks "Replay an act" up to here
     this.state = 'play';
     this.hud.show(true);
     this.input.showTouch(true);
@@ -343,6 +350,21 @@ export class Game {
     this.hud.popPoints(points, this.run.combo.mult);
     this.audio.play(e.kind === 'boss' ? 'roar' : 'kill');
     if (e.kind === 'boss') { this.hud.callout(`${e.name} falls!`, 2600); this.chase.shake(1); }
+    // rewards: fallen enemies sometimes drop a power-up where they died (never below the treetops)
+    const drop = R.rollDrop(e.kind, this.run);
+    if (drop && e.pos) {
+      const at = e.pos.clone();
+      at.y = Math.max(at.y, this.valley.ground(at.x, at.z) + 20);
+      this.powerups.spawn(drop, at);
+    }
+  }
+
+  onPowerUp(type) {
+    const pts = R.collectPowerUp(this.run, this.player, type);
+    const msg = { heal: 'Healing ember: +40 health', flame: 'Dragonfire: endless flame for 8 s', shield: 'Wardstone: untouchable for 8 s', life: 'Phoenix feather: +1 life' }[type];
+    this.hud.callout(msg, 1800);
+    this.hud.popPoints(pts, 1);
+    this.audio.play('win');
   }
 
   onPlayerHurt(amount, source) {
@@ -426,6 +448,7 @@ export class Game {
       const remove = e.update(this.ctx);
       if (remove) { this.scene.remove(e.object); e.dispose(); this.enemies.splice(i, 1); }
     }
+    for (const pu of this.powerups.update(dt, p.alive ? p.pos : null)) this.onPowerUp(pu.type);
     R.tickCombo(run, dt);
 
     // telemetry
@@ -471,7 +494,7 @@ export class Game {
 
     this.audio.update(p.speed, p.breathing, p.boosting);
     this.chase.update(dt, p);
-    this.hud.update(dt, { run, player: p, boss: this.boss, camera: this.view.camera, enemies: this.enemies, target: this.combat.target, warn: p.warn });
+    this.hud.update(dt, { run, player: p, boss: this.boss, camera: this.view.camera, enemies: this.enemies, target: this.combat.target, warn: p.warn, actTime: this.time - this.actStart });
   }
 
   bark() {

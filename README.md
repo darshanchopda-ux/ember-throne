@@ -28,7 +28,9 @@ code. A small Node/Express server serves the game and makes every AI call; keys 
 * **Volumetric clouds:** written for this game (a raymarched cloud deck with sun-marched self-shadowing).
 * HDR skies (kloofendal_misty_morning, snow_field, table_mountain_1, kloppenheim_07, wasteland_clouds), textures
 (aerial_grass_rock, aerial_rocks_02, snow_field_aerial, rock_face_03, castle_wall_slates) and the rock_moss_set_01 model are
-from [Poly Haven](https://polyhaven.com), released under CC0. They live in `public/assets` (about 33 MB) and load once at start.
+from [Poly Haven](https://polyhaven.com), released under CC0. They live in `public/assets` and load once at start. Phones and the
+low/medium quality tiers load half-resolution skies made by `scripts/hdr-half.mjs` and skip the pine generator (~17 MB
+download instead of ~45 MB).
 
 ## Run it
 
@@ -78,6 +80,37 @@ Requires Node 20+.
 * **Settings:** gore (off by default; blood instead of sparks and grimmer story text), sound, invert Y, mouse steering,
   graphics quality (low / medium / high), play offline.
 
+## Deploy on Vercel (the hackathon's live link)
+
+The repo is ready for Vercel's zero-config Express support: `server.js` default-exports the Express app (it answers `/api/*`),
+and `npm run build` (`scripts/vendor.mjs`) copies three.js and the rendering add-ons into `public/vendor`, because on Vercel
+everything static is served from `public/` and `express.static` is ignored. `vercel.json` sets the build command and cache
+headers; `.vercelignore` keeps `.env` and `node_modules` out of the upload.
+
+1. Push the repo to GitHub, then import it at vercel.com (New Project), or run `npx vercel` in this folder.
+2. In the Vercel project, **Settings > Environment Variables**, add the same variables as your `.env` (for Groq:
+   `EMBER_API_KEY`, `EMBER_BASE_URL`, `EMBER_MODEL`, `EMBER_JSON_MODE`, `EMBER_REASONING_EFFORT`, `EMBER_DIRECTOR_TIMEOUT_MS`,
+   `EMBER_AI_TIMEOUT_MS`; or `ANTHROPIC_API_KEY` for Claude). Paste them yourself; never commit them.
+3. Deploy, open the link on your phone. The title screen says whether the AI is awake.
+
+Without the variables the live game still works, offline (rule director and hand-written sagas).
+
+## Where RAG is used
+
+`server/rag.js` is a BM25 retriever over a small knowledge base, `server/lore.js` (34 entries in four collections):
+* **War director:** code detects the player's habits from telemetry (`readHabits`), turns them into a query, and retrieves the
+  3 best pages of the usurper's *war manual* plus 2 bestiary entries. They are pasted into the director prompt as "WAR MANUAL
+  PAGES retrieved for these habits", and the model is told to build the counter from them and name the page it followed.
+* **Storyteller, saga:** the realm and political seeds are the query; the 3 best *realm lore* entries go into the prompt, and the
+  model must weave at least two customs into the saga.
+* **Storyteller, betrayal:** the player's choices (what they chose, whom it slighted and that companion's grievance) are the
+  query; the 3 best *betrayal precedents* go into the prompt to ground the traitor's motive.
+* Every response returns the retrieved ids (`rag.sources`), and the in-game AI panel lists what was consulted.
+
+Why BM25 rather than embeddings: the corpus is small and written in the game's own vocabulary, the queries are generated from
+that vocabulary, it needs no extra API call or vector store, runs in microseconds inside the serverless function, and its
+ranking can be explained line by line. `test/rag.test.js` checks that every habit retrieves its own war-manual page first.
+
 ## How the AI works (and the panel for judges)
 
 Press **AI** in the top bar (or T). It shows the director's last reading of your play, the tactic and exactly what it sent, its
@@ -103,21 +136,23 @@ latency and whether the AI or the fallback produced it, and whether the saga and
 | 0:45 | (Pre-recorded or `?act=4`) the feast scene. | "My choices between acts slighted the mentor, so the storyteller made him the traitor. He's the boss now." |
 | 0:55 | Settings: gore off by default; Play offline. | "No key, no network? Hand-written sagas and a rule director keep it fully playable." |
 
-## Hackathon checklist
+## Hackathon checklist (Mesa AI Hackathon, Term 3 brief)
 
-| Requirement | Where | Verified by |
-|---|---|---|
-| Concept and theme | Mythic dragon war + betrayal saga; `public/js/world`, `actors`, `data/sagas` | Played in the browser |
-| Clear objective | Act intros, How to play, end screens | In game |
-| Player mode | Single player; no accounts; state in memory + localStorage | n/a |
-| 3+ levels | 5 acts, each with its own sky, palette, set dressing, enemy budget and boss (`world/environments.js`, `director-rules.js`) | `test/game.test.js`, playthroughs (below) |
-| Lives | 3 falls (`game/rules.js`), respawn with invulnerability | Tests + a bot run that lost all three |
-| Scoring | Kill x combo, act / flawless / speed bonuses, ranks, high score | Tests + end screens seen |
-| Win and lose | Act 5 cleared / third fall | Both end screens reached in the browser |
-| Replay | New saga, choice-driven traitor, adaptive waves, new seed per run | Two runs got different sagas and different traitors |
-| Mobile-friendly | Touch stick + buttons, responsive HUD, quality tiers | 375x812 portrait and 812x375 landscape: no overflow, every button 44 px+ (emulated, not a real phone) |
-| In-game instructions | How to play dialog, first-flight prompts | Seen in the browser |
-| AI that matters | Storyteller (saga, traitor, betrayal scene), war director (every wave and boss plan from your telemetry), AI panel | Mock-client tests; real local model smoke test of the director (see limits) |
+| # | Requirement | Where | Verified by |
+|---|---|---|---|
+| 1 | Concept and theme | Dragon-rider war + Game-of-Thrones-style betrayal saga | Played in the browser |
+| 2 | Objective | Welcome-screen rules card, act intros, How to play | Seen in the browser |
+| 3 | Player mode | Human vs AI: an AI war director builds every wave and boss against you | Live AI call + tests |
+| 4 | Levels, each harder | 5 acts with rising enemy budgets, elites, airships and bosses (`director-rules.js`) | `test/game.test.js` |
+| 5 | Lives | 3 falls (`rules.js`); extra-life power-ups up to 5 | Tests |
+| 6 | Scoring | Kills x combo, act / flawless / speed bonuses, power-ups, ranks, best score | Tests + end screens |
+| 7 | Win and lose | Clear act 5 / third fall | Both end screens reached |
+| 8 | Replay or restart | **Ride again**, **Replay an act** (any act you have reached), best score kept | Act picker used at 375x812 |
+| 9 | Mobile-friendly | Touch stick + FIRE/BLAST/BOOST/ROLL buttons, phone quality tier, scrollable welcome screen | 375x812 emulated (not a real phone) |
+| 10 | AI integration | Adaptive director with RAG, AI-written saga and betrayal, AI panel | Live Groq call returned an AI plan using retrieved pages |
+| 11 | Instructions | Welcome screen with rules and controls (touch controls on phones), How to play | Seen in the browser |
+| 12 | Timer (optional) | Act clock under the score with the speed bonus counting down from 7:00 | Seen in the browser; `test/powerups.test.js` |
+| 13 | Rewards and power-ups (optional) | Healing ember, Dragonfire (endless flame), Wardstone (shield), Phoenix feather (+1 life) | `test/powerups.test.js` + pickup in the browser |
 
 ## Limitations and what was not verified
 

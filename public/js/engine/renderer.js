@@ -20,9 +20,11 @@ export function detectQuality() {
     const saved = localStorage.getItem('ember.quality');
     if (saved && QUALITY[saved]) return saved;
   } catch { /* ignore */ }
+  // phones and tablets start on low (no AO, volumetric clouds, shadows or bloom; 1K skies; lighter terrain and
+  // forest) so the game stays smooth and the download small; Settings can raise it on a strong device
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   const small = Math.min(window.innerWidth, window.innerHeight) < 600;
-  return coarse || small ? 'medium' : 'high';
+  return coarse || small ? 'low' : 'high';
 }
 
 export class View {

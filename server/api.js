@@ -8,7 +8,8 @@ import { rateLimit } from './limits.js';
 import { validateSaga } from './schema.js';
 import { loadBundledSagas } from './sagas.js';
 import { generateSaga, writeBetrayal } from './storyteller.js';
-import { directPlan } from './director.js';
+import { directPlan, directorManual } from './director.js';
+import { sourcesForClient } from './rag.js';
 import { planWave, planBoss, normalizeTelemetry, clampAct } from '../public/js/game/director-rules.js';
 import { CIRCLE_IDS, normalizeChoices, offlineBetrayal } from '../public/js/game/story-rules.js';
 
@@ -103,7 +104,7 @@ export function createApi({ client: injectedClient, bundled, now = () => Date.no
         const avoid = sagas.map((s) => s.realm.name).concat(exclude.map((id) => (lookup(id) ? lookup(id).saga.realm.name : '')).filter(Boolean));
         const out = await generateSaga({ gore, exclude: [...new Set(avoid)], deps: deps(modelNames().story, timeoutMs()) });
         remember(out.saga);
-        return res.json({ source: 'ai', saga: out.saga, attempts: out.attempts, ms: out.ms });
+        return res.json({ source: 'ai', saga: out.saga, attempts: out.attempts, ms: out.ms, rag: out.rag });
       } catch (err) {
         logFail('saga generation', err);
         return fallback(err && err.kind === 'timeout' ? 'timeout' : 'ai_failed');
@@ -133,7 +134,7 @@ export function createApi({ client: injectedClient, bundled, now = () => Date.no
       try {
         const out = await writeBetrayal({ saga, choices, gore, deps: deps(modelNames().story, timeoutMs()) });
         if (rec) rec.traitor = out.betrayal.traitor;
-        return res.json({ source: 'ai', ...out.betrayal, attempts: out.attempts, ms: out.ms });
+        return res.json({ source: 'ai', ...out.betrayal, attempts: out.attempts, ms: out.ms, rag: out.rag });
       } catch (err) {
         logFail('betrayal', err);
         return offline(err && err.kind === 'timeout' ? 'timeout' : 'ai_failed');
@@ -153,7 +154,7 @@ export function createApi({ client: injectedClient, bundled, now = () => Date.no
       const found = lookup(body.sagaId);
       const traitorId = CIRCLE_IDS.includes(body.traitor) ? body.traitor : found && found.rec ? found.rec.traitor : null;
       const rules = (reason) => res.json({
-        source: 'rules', reason,
+        source: 'rules', reason, rag: sourcesForClient(directorManual(telemetry)),
         plan: kind === 'boss' ? planBoss(act, telemetry, speaker) : planWave(act, wave, telemetry, speaker),
       });
       if (!enabled()) return rules('no_ai');
@@ -162,7 +163,7 @@ export function createApi({ client: injectedClient, bundled, now = () => Date.no
           kind, act, wave, telemetry, speaker, saga: found ? found.saga : null, traitorId,
           deps: deps(modelNames().director, directorTimeoutMs()),
         });
-        return res.json({ source: 'ai', plan: out.plan, ms: out.ms });
+        return res.json({ source: 'ai', plan: out.plan, ms: out.ms, rag: out.rag });
       } catch (err) {
         logFail('director', err);
         return rules(err && err.kind === 'timeout' ? 'timeout' : 'ai_failed');

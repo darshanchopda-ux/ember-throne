@@ -176,3 +176,21 @@ body.touch-on .hint { top: calc(210px + env(safe-area-inset-top)); }
 /* keep the title legible over bright dawn clouds */
 .title-inner { padding: 28px 22px; border-radius: 24px; background: radial-gradient(ellipse at center, rgba(12, 5, 8, .62) 0%, rgba(12, 5, 8, .35) 55%, transparent 78%); }
 .title .status, .cw { color: #e2d3bb; text-shadow: 0 1px 4px #000; }
+
+/* welcome-screen rules card (brief: a welcome screen with the rules and controls) */
+.rules-card { max-width: 46ch; margin: 1.1rem auto 0; padding: .7rem 1rem; text-align: left; font-size: .86rem; line-height: 1.4;
+  background: rgba(10, 5, 8, .62); border: 1px solid rgba(201, 162, 74, .35); border-radius: 10px; color: #efe2cc; }
+.rules-card p { margin: .25rem 0; }
+.rules-card b { color: var(--gold); margin-right: .35em; }
+.ctl-touch { display: none; }
+body.is-touch .ctl-touch { display: block; }
+body.is-touch .ctl-desktop { display: none; }
+.act-list { display: grid; gap: .5rem; margin: .8rem 0; }
+.timer { font: 600 .85rem var(--ui); color: #f3e6cf; font-variant-numeric: tabular-nums; text-shadow: 0 1px 3px #000; }
+.timer .t-bonus { color: var(--gold); }
+.timer .t-bonus.gone { color: var(--muted); }
+@media (max-height: 700px) { .rules-card { font-size: .78rem; margin-top: .6rem; } }
+/* the welcome screen can be taller than a phone: let it scroll instead of clipping the rules and credits */
+.screen.title { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.screen.title .title-inner { padding-block: 1.2rem 2rem; }
+@media (max-width: 480px) { .screen.title .menu .btn { padding-block: .7rem; } .rules-card { margin-top: .8rem; } }

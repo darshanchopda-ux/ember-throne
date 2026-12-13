@@ -161,6 +161,7 @@ test('no AI: saga is bundled, betrayal is offline (most-slighted rule), director
     const d = await post('/api/director', { act: 2, wave: 2, kind: 'wave', telemetry: { altitude: 'high' } });
     assert.equal(d.body.source, 'rules');
     assert.equal(d.body.plan.tactic, 'Treeline Ambush');
+    assert.equal(d.body.rag.sources[0].id, 'tactic-treeline-ambush', 'the rule director still reports the war-manual page it matched');
     const boss = await post('/api/director', { act: 5, kind: 'boss', telemetry: tele });
     assert.equal(boss.body.plan.phases.length, 3);
   });

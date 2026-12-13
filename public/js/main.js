@@ -12,6 +12,7 @@ import { Hud } from './ui/hud.js';
 import { Screens } from './ui/screens.js';
 import { AiClient } from './game/ai-client.js';
 import { Game } from './game/game.js';
+import { ENVIRONMENTS } from './world/environments.js';
 
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -43,14 +44,15 @@ window.addEventListener('resize', () => setParticleScale(view));
 // the HDR skies and terrain scans (~43 MB) load once, before the game and its dragons are built
 sys.screens.loading('Raising the mountains…');
 try {
-  await loadAssets(view.renderer, (p) => sys.screens.loading(`Raising the mountains… ${Math.round(p * 100)}%`));
+  await loadAssets(view.renderer, (p) => sys.screens.loading(`Raising the mountains… ${Math.round(p * 100)}%`), { full: view.qualityName === 'high' });
 } catch (err) {
   console.error('Asset load failed', err);
   sys.screens.loading('Could not load the world art. Check that the server is running, then reload.');
   throw err;
 }
 const game = new Game(sys);
-game.startAct = Number(params.get('act')) || 1; // dev/testing only
+const urlAct = Number(params.get('act')) || 0; // dev/testing: ?act=N
+game.startAct = urlAct || 1;
 game.buildWorld(1, 7);
 const { screens, hud, input, audio, ai } = sys;
 input.invertY = store.get('ember.invert', false);
@@ -63,12 +65,20 @@ function titleScreen(message) {
     ? 'Offline: hand-written sagas and a rule-based war director.'
     : s.ai ? `The AI is awake (${s.model}). Your saga and your enemies will be written for you.`
       : 'Offline: no AI is configured on the server, so a hand-written saga and a rule-based war director are used.';
-  screens.title({ status, high: store.get('ember.high', 0) });
+  screens.title({ status, high: store.get('ember.high', 0), maxAct: store.get('ember.maxAct', 1) });
 }
 
 game.onQuit = (msg) => { game.buildWorld(1, 7); titleScreen(msg); };
 
-screens.on('play', () => { audio.start(); audio.play('ui'); screens.hideAll(); game.startRun(); });
+screens.on('play', () => { audio.start(); audio.play('ui'); screens.hideAll(); game.startAct = urlAct || 1; game.startRun(); });
+screens.on('acts', async () => {
+  audio.start(); audio.play('ui');
+  const act = await screens.pickAct(store.get('ember.maxAct', 1), Object.fromEntries(Object.entries(ENVIRONMENTS).map(([k, v]) => [k, v.name])));
+  if (!act) return;
+  screens.hideAll();
+  game.startAct = act; // "Ride again" replays from the same act
+  game.startRun();
+});
 screens.on('again', () => { audio.play('ui'); screens.hideAll(); game.startRun(); });
 screens.on('howto', () => screens.dialog('howto'));
 screens.on('settings', () => openSettings());
@@ -97,6 +107,8 @@ function openAi() {
       realm: game.saga.realm.name, source: game.sagaSource,
       traitor: game.betrayal ? (game.member(game.betrayal.traitor) || {}).name : null,
       betrayalSource: game.betrayal && game.betrayal.source,
+      rag: game.sagaRag || null,
+      betrayalRag: game.betrayal && game.betrayal.rag,
     } : null,
   });
   screens.dialog('ai');

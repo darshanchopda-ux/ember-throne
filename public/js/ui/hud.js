@@ -1,5 +1,6 @@
 // In-flight HUD: DOM for text and meters, a 2D canvas for the reticle, lock bracket and enemy markers.
 import * as THREE from 'three';
+import { speedBonus } from '../game/rules.js';
 
 const tmp = new THREE.Vector3();
 
@@ -31,6 +32,7 @@ export class Hud {
       <div class="hud-tr">
         <div class="score" aria-live="off">0</div>
         <div class="combo" hidden></div>
+        <div class="timer" title="Act time; the speed bonus shrinks as it runs"><span class="t-clock">0:00</span> <span class="t-bonus"></span></div>
         <div class="hud-buttons">
           <button class="hbtn ai" aria-label="How the AI works" title="How the AI works (T)">AI</button>
           <button class="hbtn sound" aria-label="Sound" title="Sound (M)">&#9835;</button>
@@ -55,6 +57,8 @@ export class Hud {
     this.flameBar = this.q('.flame');
     this.score = this.q('.score');
     this.combo = this.q('.combo');
+    this.clock = this.q('.t-clock');
+    this.bonusEl = this.q('.t-bonus');
     this.actLabel = this.q('.act-label');
     this.waveLabel = this.q('.wave-label');
     this.bossBox = this.q('.boss');
@@ -133,15 +137,15 @@ export class Hud {
     this.vigT = setTimeout(() => { this.vignette.style.opacity = '0'; }, 220);
   }
 
-  update(dt, { run, player, boss, camera, enemies, target, warn }) {
+  update(dt, { run, player, boss, camera, enemies, target, warn, actTime }) {
     // lives
     if (run.lives !== this.shownLives) {
       this.lives.innerHTML = '';
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < Math.max(3, run.lives); i++) { // extra lives from power-ups add hearts
         const s = el('span', i < run.lives ? 'life' : 'life lost', HEART);
         this.lives.appendChild(s);
       }
-      this.lives.setAttribute('aria-label', `Lives: ${run.lives} of 3`);
+      this.lives.setAttribute('aria-label', `Lives: ${run.lives}`);
       this.shownLives = run.lives;
     }
     this.hp.style.width = `${Math.max(0, player.hp)}%`;
@@ -156,6 +160,13 @@ export class Hud {
     const c = run.combo;
     this.combo.hidden = c.mult <= 1;
     if (c.mult > 1) this.combo.textContent = `x${c.mult} combo`;
+    if (actTime !== undefined) {
+      const t = Math.max(0, actTime);
+      this.clock.textContent = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+      const bonus = speedBonus(t);
+      this.bonusEl.textContent = bonus > 0 ? `speed +${bonus.toLocaleString('en-US')}` : 'no speed bonus';
+      this.bonusEl.classList.toggle('gone', bonus <= 0);
+    }
     if (boss) this.bossHp.style.width = `${Math.max(0, boss.hp / boss.maxHp) * 100}%`;
     this.warnEl.textContent = warn || '';
     if (this.calloutTimer > 0) {

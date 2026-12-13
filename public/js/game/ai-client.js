@@ -50,7 +50,7 @@ export class AiClient {
   async saga({ gore, exclude }) {
     if (this.live && this.status.sagaGen !== false) {
       const res = await postJson('/api/saga', { gore, exclude }, (this.status.timeoutMs || 30000) * 2 + 5000);
-      if (res && res.saga) return { saga: res.saga, source: res.source || 'ai' };
+      if (res && res.saga) return { saga: res.saga, source: res.source || 'ai', rag: res.rag || null };
     }
     const list = (await this.bundledSagas()) || [];
     if (!list.length) return { saga: null, source: 'none' };
@@ -73,7 +73,7 @@ export class AiClient {
     let out = null;
     if (this.live) {
       const res = await postJson('/api/director', { act, wave, kind, telemetry, speaker, sagaId, traitor }, (this.status.directorTimeoutMs || 7000) + 1500);
-      if (res && res.plan) out = { source: res.source || 'ai', plan: res.plan };
+      if (res && res.plan) out = { source: res.source || 'ai', plan: res.plan, rag: res.rag || null };
     }
     if (!out) out = { source: 'rules', plan: kind === 'boss' ? planBoss(act, telemetry, speaker) : planWave(act, wave, telemetry, speaker) };
     out.ms = Math.round(performance.now() - t0);

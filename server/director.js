@@ -3,6 +3,7 @@
 // a hard deadline for the whole call (retry only if time is left), and the caller falls back to the rule director.
 import { callJson, AiError, NO_RETRY } from './llm.js';
 import { validateWavePlan, validateBossPlan, WAVE_JSON_SCHEMA, BOSS_JSON_SCHEMA } from './schema.js';
+import { retrieveTactics, formatForPrompt, sourcesForClient } from './rag.js';
 import {
   ENEMY_TYPES, ENEMY_COST, FORMATIONS, APPROACHES, BEHAVIORS, BOSS_MOVES, ADD_TYPES, WAVE_BUDGET, WAVE_LIMITS,
   normalizeTelemetry, readHabits, maxAdds, clampAct,
@@ -29,16 +30,9 @@ VOCABULARY (use nothing else)
 - Wave limits: ${WAVE_LIMITS.minGroups}-${WAVE_LIMITS.maxGroups} groups, count ${WAVE_LIMITS.minCount}-${WAVE_LIMITS.maxCount} per group, at most ${WAVE_LIMITS.maxTowers} towers per wave; total cost (sum of count x cost) within the act budget: ${Object.entries(WAVE_BUDGET).map(([a, b]) => `act ${a}: ${b}`).join(', ')}. Spend most of the budget.
 - Boss moves: ${BOSS_MOVES.join(', ')}. A boss plan has exactly 3 phases with hpBelow 1.0, 0.66 and 0.33; each phase has 2-4 moves, an aggression from 0 to 1, and adds (type ${ADD_TYPES.join('/')}, count 0 for none).
 
-COUNTER IDEAS (examples; combine and invent within the vocabulary)
-- Lots of close-range breath -> spitters that kite and hold range; wing_gust to push them out of breath range.
-- Snipes from long range with fireballs -> fast wyverns from behind and the flanks; dive_charge.
-- Always flies high -> ambush from below or out of the clouds; cloud_ambush.
-- Hugs the clouds / flies low -> dive from above.
-- Dodges a lot -> wide swarms, rings and scattered spitters so there is nowhere to roll; breath_sweep.
-- Boosts constantly -> towers and ambushers on the line ahead instead of chasing.
-- Always turns one way -> come in on the other side.
-- Takes most damage from one source -> more of that source.
-- Cruising with little damage taken -> elites and airships. Struggling or dying -> ease off a little but keep pressing the weakness.
+WAR MANUAL
+- Each request includes pages of the usurper's war manual, retrieved for this player's detected habits (RAG). Build the counter from those pages first; combine them, and invent only within the vocabulary above. Say which page you followed in the analysis.
+- General rules: the fight must stay beatable; a struggling or dying player gets a little less pressure, a cruising one gets more.
 
 OUTPUT
 - "analysis": 1-2 sentences for a spectator panel: what the player habitually does (quote the real numbers) and how this plan answers it.
@@ -46,10 +40,12 @@ OUTPUT
 - "taunt": ONE line, under 140 characters, in the speaker's voice, addressed to the player, referring to what they actually did. No stage directions.`;
 }
 
-export function directorUserPrompt({ kind, act, wave, telemetry, speaker, saga, traitorId, problems = null }) {
+export function directorUserPrompt({ kind, act, wave, telemetry, speaker, saga, traitorId, problems = null, manual = null }) {
   const a = clampAct(act);
   const t = normalizeTelemetry(telemetry);
-  const habits = readHabits(t).map((h) => `${h.id} (${h.weight})`).join(', ');
+  const detected = readHabits(t);
+  const habits = detected.map((h) => `${h.id} (${h.weight})`).join(', ');
+  const pages = manual || retrieveTactics(detected, t);
   const lines = [
     kind === 'boss'
       ? `Design the act ${a} BOSS fight (boss: ${speaker === 'traitor' ? 'the traitor on their dragon' : bossLabel(saga, a)}). Adds per phase at most ${maxAdds(a, 'wyvern')} wyverns / ${maxAdds(a, 'spitter')} spitters / ${maxAdds(a, 'elite')} elites.`
@@ -57,9 +53,16 @@ export function directorUserPrompt({ kind, act, wave, telemetry, speaker, saga, 
     `Speaker of the taunt: ${speakerProfile(saga, speaker, traitorId)}`,
     `Telemetry for this act so far: ${JSON.stringify(t)}`,
     `Habit signals detected by code (strongest first): ${habits}.`,
+    formatForPrompt('WAR MANUAL PAGES retrieved for these habits:', pages.docs),
   ];
   if (problems && problems.length) lines.push(`Your previous plan was rejected: ${problems.slice(0, 5).join('; ')}. Fix it.`);
   return lines.join('\n');
+}
+
+/** The war-manual pages for this telemetry (also returned to the browser when the rule director answers). */
+export function directorManual(telemetry) {
+  const t = normalizeTelemetry(telemetry);
+  return retrieveTactics(readHabits(t), t);
 }
 
 function bossLabel(saga, act) {
@@ -73,6 +76,7 @@ function bossLabel(saga, act) {
  */
 export async function directPlan({ kind, act, wave, telemetry, speaker, saga, traitorId, deps }) {
   const t0 = Date.now();
+  const manual = directorManual(telemetry);
   const deadline = t0 + deps.timeoutMs;
   const isBoss = kind === 'boss';
   let problems = null;
@@ -84,12 +88,12 @@ export async function directPlan({ kind, act, wave, telemetry, speaker, saga, tr
       const res = await callJson({
         client: deps.client, model: deps.model, fallbacks: deps.fallbacks,
         system: directorSystemPrompt(),
-        messages: [{ role: 'user', content: directorUserPrompt({ kind, act, wave, telemetry, speaker, saga, traitorId, problems }) }],
+        messages: [{ role: 'user', content: directorUserPrompt({ kind, act, wave, telemetry, speaker, saga, traitorId, problems, manual }) }],
         schema: isBoss ? BOSS_JSON_SCHEMA : WAVE_JSON_SCHEMA,
         effort: 'low', maxTokens: 4000, timeout: left,
       });
       const v = isBoss ? validateBossPlan(res.data, act) : validateWavePlan(res.data, act);
-      if (v.ok) return { plan: v.plan, attempts, ms: Date.now() - t0 };
+      if (v.ok) return { plan: v.plan, attempts, ms: Date.now() - t0, rag: sourcesForClient(manual) };
       problems = v.errors;
       lastErr = Object.assign(new AiError('invalid plan', 'invalid'), { problems });
     } catch (err) {

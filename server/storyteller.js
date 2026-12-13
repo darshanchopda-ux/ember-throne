@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { callJson, AiError, NO_RETRY } from './llm.js';
 import { validateSaga, validateBetrayal, SAGA_JSON_SCHEMA, BETRAYAL_JSON_SCHEMA } from './schema.js';
 import { CIRCLE_IDS, normalizeChoices, tallyChoices, chooseTraitor } from '../public/js/game/story-rules.js';
+import { retrieveLore, retrieveBetrayals, formatForPrompt, sourcesForClient } from './rag.js';
 
 export function goreRule(gore) {
   return gore
@@ -13,16 +14,16 @@ export function goreRule(gore) {
 }
 
 const REALM_SEEDS = [
-  'a ring of basalt sea-stacks standing out of a boiling fog, linked by chain bridges',
+  'basalt gorges filled with boiling fog, their castles linked by chain bridges',
   'glacier peaks under a permanent aurora, where the eyries are carved into blue ice',
-  'a desert of salt flats far below, and red sandstone mesas floating above it on old magic',
-  'drowned mountains: only the summits of a flooded kingdom rise above the clouds, bell towers and all',
+  'red sandstone canyons and mesas above a salt desert, with eyries cut into the canyon walls',
+  'a flooded kingdom where only the high valleys and their bell-tower castles stand above the lakes',
   'volcanic island-peaks whose eyries are warmed by vents, ringed by ash clouds and obsidian quarries',
   'a jungle canopy so high it is its own sky, with temple-peaks rising out of it',
   'terraced vineyard mountains of an old merchant republic, all banks, guilds and debts',
   'a holy mountain range where a priesthood anoints the riders, and faith is a weapon',
   'storm-wrapped cliffs on the edge of the known world, with lighthouse fortresses',
-  'a broken moon-shaped archipelago of white chalk peaks and copper-roofed citadels',
+  'white chalk peaks and copper-roofed citadels around a crescent-shaped valley',
 ];
 const TWISTS = [
   'the usurper was the queen\'s own sworn shield',
@@ -60,9 +61,18 @@ QUALITY
 ${goreRule(gore)}`;
 }
 
-export function sagaUserPrompt({ exclude = [], rng = Math.random, problems = null } = {}) {
+/** Pick the saga's seeds and retrieve the realm lore that fits them (RAG). */
+export function sagaSeeds(rng = Math.random) {
+  const realm = pick(REALM_SEEDS, rng);
+  const twist = pick(TWISTS, rng);
+  return { realm, twist, lore: retrieveLore(`${realm} ${twist} eyrie dragons houses castle`, 3) };
+}
+
+export function sagaUserPrompt({ exclude = [], rng = Math.random, problems = null, seeds = null } = {}) {
+  const sd = seeds || sagaSeeds(rng);
   const lines = [
-    `Write a new saga. Realm seed: ${pick(REALM_SEEDS, rng)}. Political seed: ${pick(TWISTS, rng)}.`,
+    `Write a new saga. Realm seed: ${sd.realm}. Political seed: ${sd.twist}.`,
+    formatForPrompt('REALM LORE retrieved from the chronicle archive (weave at least two of these customs into the saga):', sd.lore.docs),
   ];
   const avoid = exclude.filter((x) => typeof x === 'string' && x).slice(0, 10);
   if (avoid.length) lines.push(`Do not reuse names or premises from these earlier sagas: ${avoid.join('; ')}.`);
@@ -95,11 +105,12 @@ const invalid = (problems) => Object.assign(new AiError('validation failed', 'in
 export async function generateSaga({ gore = false, exclude = [], deps }) {
   const rng = deps.rng || Math.random;
   const t0 = Date.now();
+  const seeds = sagaSeeds(rng);
   const out = await twoTries(async (problems) => {
     const res = await callJson({
       client: deps.client, model: deps.model, fallbacks: deps.fallbacks,
       system: sagaSystemPrompt(gore),
-      messages: [{ role: 'user', content: sagaUserPrompt({ exclude, rng, problems }) }],
+      messages: [{ role: 'user', content: sagaUserPrompt({ exclude, rng, problems, seeds }) }],
       schema: SAGA_JSON_SCHEMA, effort: 'medium', maxTokens: 16000, timeout: deps.timeoutMs,
     });
     const v = validateSaga(res.data, { keepBetrayals: false });
@@ -107,7 +118,7 @@ export async function generateSaga({ gore = false, exclude = [], deps }) {
     v.saga.id = `ai-${crypto.randomBytes(5).toString('hex')}`;
     return { saga: v.saga };
   });
-  return { saga: out.saga, attempts: out.attempts, ms: Date.now() - t0 };
+  return { saga: out.saga, attempts: out.attempts, ms: Date.now() - t0, rag: sourcesForClient(seeds.lore) };
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -138,7 +149,19 @@ ${goreRule(gore)}`;
 }
 
 /** Only the saga facts the betrayal needs, plus the player's choices spelled out. */
-export function betrayalUserPrompt({ saga, choices, problems = null }) {
+/** Betrayal precedents that fit how the circle was treated (RAG). */
+export function betrayalPrecedents(saga, choices) {
+  const picked = normalizeChoices(saga, choices);
+  const words = picked.map((c) => {
+    const it = saga.interludes.find((i) => i.after === c.after);
+    const opt = it && it.choice.options[c.option];
+    const slighted = saga.circle.find((m) => m.id === c.slights);
+    return `${opt ? opt.label : ''} slighted ${slighted ? `${slighted.role} ${slighted.grievance}` : ''}`;
+  });
+  return retrieveBetrayals(words.join(' ') || 'slighted honour', 3);
+}
+
+export function betrayalUserPrompt({ saga, choices, problems = null, precedents = null }) {
   const picked = normalizeChoices(saga, choices);
   const tally = tallyChoices(saga, choices);
   const suggested = chooseTraitor(saga, choices);
@@ -168,6 +191,8 @@ export function betrayalUserPrompt({ saga, choices, problems = null }) {
     '',
     `Slight tally: ${CIRCLE_IDS.map((id) => `${id} slighted ${tally[id].slights}x, favoured ${tally[id].favors}x`).join('; ')}.`,
     `By the numbers the traitor would be: ${suggested} (${name(suggested)}).`,
+    '',
+    formatForPrompt('BETRAYAL PRECEDENTS retrieved from the songs (use the one that fits the traitor\'s motive best):', (precedents || betrayalPrecedents(saga, choices)).docs),
   ];
   if (problems && problems.length) {
     lines.push('', 'YOUR PREVIOUS ATTEMPT FAILED VALIDATION. Fix every one of these problems:');
@@ -179,16 +204,17 @@ export function betrayalUserPrompt({ saga, choices, problems = null }) {
 /** Write the betrayal with the AI. Returns { betrayal, attempts, ms }. */
 export async function writeBetrayal({ saga, choices, gore = false, deps }) {
   const t0 = Date.now();
+  const precedents = betrayalPrecedents(saga, choices);
   const out = await twoTries(async (problems) => {
     const res = await callJson({
       client: deps.client, model: deps.model, fallbacks: deps.fallbacks,
       system: betrayalSystemPrompt(gore),
-      messages: [{ role: 'user', content: betrayalUserPrompt({ saga, choices, problems }) }],
+      messages: [{ role: 'user', content: betrayalUserPrompt({ saga, choices, problems, precedents }) }],
       schema: BETRAYAL_JSON_SCHEMA, effort: 'medium', maxTokens: 8000, timeout: deps.timeoutMs,
     });
     const v = validateBetrayal(res.data, saga);
     if (!v.ok) throw invalid(v.errors);
     return { betrayal: v.betrayal };
   });
-  return { betrayal: out.betrayal, attempts: out.attempts, ms: Date.now() - t0 };
+  return { betrayal: out.betrayal, attempts: out.attempts, ms: Date.now() - t0, rag: sourcesForClient(precedents) };
 }

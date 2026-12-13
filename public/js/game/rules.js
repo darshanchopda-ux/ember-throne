@@ -1,5 +1,6 @@
 // Ember Throne rules: lives, score, combos, act structure, ranks. Pure: no DOM, no three.js.
 export const MAX_LIVES = 3;
+export const LIFE_CAP = 5; // extra-life power-ups can lift you above the starting three, up to this
 export const TOTAL_ACTS = 5;
 export const WAVES_PER_ACT = 2;
 export const COMBO_WINDOW = 4; // seconds between kills to keep a chain
@@ -83,9 +84,15 @@ export function waveCleared(run) {
 }
 
 /** The act's boss fell. Returns { bonus, flawless, next: 'act'|'victory' }. */
+/** Speed bonus for clearing an act in `seconds`: counts down from 1,260 to nothing at 7:00. */
+export const PAR_SECONDS = 420;
+export function speedBonus(seconds) {
+  return Math.max(0, Math.round((PAR_SECONDS - Math.min(seconds, PAR_SECONDS)) * 3));
+}
+
 export function actCleared(run, seconds) {
   const flawless = run.deathsThisAct === 0;
-  const speed = Math.max(0, Math.round((420 - Math.min(seconds, 420)) * 3)); // up to ~1260 for a fast act
+  const speed = speedBonus(seconds); // up to 1,260 for a fast act
   const bonus = ACT_CLEAR_BONUS * run.act + (flawless ? FLAWLESS_BONUS : 0) + speed;
   run.score += bonus;
   if (run.act >= TOTAL_ACTS) {
@@ -107,4 +114,38 @@ export function rankFor(score, won) {
 
 export function speakerForAct(act) {
   return act === 4 ? 'traitor' : 'usurper';
+}
+
+// ------------------------------------------------------------------ power-ups (rewards)
+/** What each power-up does; `life` is rare and only from big kills. */
+export const POWERUPS = {
+  heal: { label: 'Healing ember', points: 100 },     // +40 health
+  flame: { label: 'Dragonfire', points: 100 },       // full flame and no drain for 8 s
+  shield: { label: 'Wardstone', points: 150 },       // cannot be hurt for 8 s
+  life: { label: 'Phoenix feather', points: 300 },   // +1 life (up to LIFE_CAP)
+};
+const DROP_CHANCE = { wyvern: 0.12, spitter: 0.15, elite: 0.45, airship: 1, tower: 0.35, boss: 1 };
+
+/** Roll a drop for a kill: returns a power-up type or null. `rand` in [0,1). */
+export function rollDrop(kind, run, rand = Math.random) {
+  if (rand() >= (DROP_CHANCE[kind] ?? 0.1)) return null;
+  const big = kind === 'airship' || kind === 'elite' || kind === 'boss';
+  const r = rand();
+  if (big && run.lives < LIFE_CAP && r < (kind === 'boss' ? 0.6 : 0.18)) return 'life';
+  if (r < 0.5) return 'heal';
+  if (r < 0.8) return 'flame';
+  return 'shield';
+}
+
+/** Apply a collected power-up to the run and the player. Returns the points it scored. */
+export function collectPowerUp(run, player, type) {
+  const def = POWERUPS[type];
+  if (!def) return 0;
+  if (type === 'heal') player.hp = Math.min(100, player.hp + 40);
+  if (type === 'flame') { player.flame = 1; player.flameLocked = false; player.endlessFlame = 8; }
+  if (type === 'shield') player.invuln = Math.max(player.invuln, 8);
+  if (type === 'life') run.lives = Math.min(LIFE_CAP, run.lives + 1);
+  run.score += def.points;
+  run.stats.powerups = (run.stats.powerups || 0) + 1;
+  return def.points;
 }

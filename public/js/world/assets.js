@@ -97,7 +97,12 @@ function loadTex(loader, url, srgb, maxAniso) {
   }, undefined, reject));
 }
 
-export async function loadAssets(renderer, onProgress = () => {}) {
+/**
+ * @param {object} [opts]
+ * @param {boolean} [opts.full] high quality: 2K skies and the realistic EZ-Tree pines. Otherwise 1K skies (made by
+ *   scripts/hdr-half.mjs) and no pine generator, which keeps a phone's download near 25 MB instead of 45 MB.
+ */
+export async function loadAssets(renderer, onProgress = () => {}, { full = true } = {}) {
   if (assets.ready) return assets;
   const total = Object.keys(SKIES).length + TEXTURE_SETS.length * 3 + 3;
   let done = 0;
@@ -108,7 +113,7 @@ export async function loadAssets(renderer, onProgress = () => {}) {
   hdr.setDataType(THREE.HalfFloatType);
 
   const skyJobs = Object.entries(SKIES).map(async ([act, name]) => {
-    const t = await hdr.loadAsync(`/assets/sky/${name}.hdr`);
+    const t = await hdr.loadAsync(`/assets/sky/${name}${full ? '' : '_1k'}.hdr`);
     t.mapping = THREE.EquirectangularReflectionMapping;
     assets.sky[act] = { texture: t, ...analyseSky(t) };
     tick();
@@ -138,7 +143,7 @@ export async function loadAssets(renderer, onProgress = () => {}) {
   const dragonJob = new GLTFLoader().loadAsync(DRAGON_URL).then((g) => { assets.dragon = prepareDragon(g); tick(); })
     .catch((err) => { console.warn('Dragon model failed to load; using the procedural dragon', err); tick(); });
   // realistic near-camera pines from EZ-Tree (MIT, github.com/dgreenheck/ez-tree), two variants, generated once
-  const pineJob = import('@dgreenheck/ez-tree').then(({ Tree }) => {
+  const pineJob = (full ? import('@dgreenheck/ez-tree') : Promise.reject(new Error('skipped below high quality'))).then(({ Tree }) => {
     for (const seed of [11, 29]) {
       const t = new Tree();
       t.loadPreset('Pine Medium');
@@ -164,7 +169,7 @@ export async function loadAssets(renderer, onProgress = () => {}) {
       assets.pines.push(parts);
     }
     tick();
-  }).catch((err) => { console.warn('EZ-Tree pines unavailable; using spruces everywhere', err); tick(); });
+  }).catch((err) => { if (full) console.warn('EZ-Tree pines unavailable; using spruces everywhere', err); tick(); });
   await Promise.all([...skyJobs, ...texJobs, rockJob, dragonJob, pineJob]);
   assets.ready = true;
   return assets;

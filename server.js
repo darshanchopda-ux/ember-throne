@@ -27,7 +27,7 @@ export function createApp(options = {}) {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
   const hashes = inlineScriptHashes(indexHtml);
 
-  if (process.env.EMBER_TRUST_PROXY === '1') app.set('trust proxy', 1);
+  if (process.env.EMBER_TRUST_PROXY === '1' || process.env.VERCEL) app.set('trust proxy', 1); // behind Vercel's proxy, rate-limit by the real client IP
   app.disable('x-powered-by');
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -76,8 +76,13 @@ function loadDotEnv(file) {
   } catch { /* no .env */ }
 }
 
+// Vercel (zero-config Express) imports this module and uses its default export as the request handler.
+// express.static is ignored there: `npm run build` (scripts/vendor.mjs) copies three.js and the rendering
+// add-ons into public/vendor, which Vercel's CDN serves with everything else in public/.
+const app = createApp();
+export default app;
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const app = createApp();
   const port = Number(process.env.PORT) || 3000;
   app.listen(port, () => {
     const s = app.locals.api.status();

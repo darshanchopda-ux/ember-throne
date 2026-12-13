@@ -158,7 +158,8 @@ export class Player {
     if (this.flame <= 0.001) this.flameLocked = true;
     if (this.flameLocked && this.flame > 0.25) this.flameLocked = false;
     this.breathing = input.fire && !this.flameLocked && this.flame > 0;
-    if (this.breathing) this.flame = Math.max(0, this.flame - PLAYER.flameDrain * dt);
+    this.endlessFlame = Math.max(0, (this.endlessFlame || 0) - dt);
+    if (this.breathing && this.endlessFlame <= 0) this.flame = Math.max(0, this.flame - PLAYER.flameDrain * dt);
     else this.flame = Math.min(1, this.flame + PLAYER.flameRegen * dt);
 
     // visuals
