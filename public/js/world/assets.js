@@ -14,7 +14,11 @@ export const SKIES = {
 };
 const TEXTURE_SETS = ['aerial_grass_rock', 'aerial_rocks_02', 'snow_field_aerial', 'rock_face_03', 'castle_wall_slates'];
 
-export const assets = { sky: {}, tex: {}, rocks: [], dragon: null, pines: [], ready: false };
+export const assets = { sky: {}, tex: {}, rocks: [], dragon: null, airship: null, pines: [], ready: false };
+
+// "ADD YOUR PART TO THIS SCENE" by pinguinoconpulgares (sketchfab.com/pinguinoconpulgares), CC-BY-4.0: a steampunk
+// airship whose texture is a baked grey clay render; the game tints it with each enemy house's colours.
+const AIRSHIP_URL = '/assets/models/airship/scene.gltf';
 
 // "Dragon flying" by NORBERTO-3D (sketchfab.com/norberto3d), CC-BY-4.0: a sculpted dragon and armoured rider whose
 // 1.7 s wingbeat is baked into 51 morph-target frames. See public/assets/models/dragon_flying/license.txt.
@@ -106,7 +110,7 @@ function loadTex(loader, url, srgb, maxAniso) {
  */
 export async function loadAssets(renderer, onProgress = () => {}, { full = true } = {}) {
   if (assets.ready) return assets;
-  const total = Object.keys(SKIES).length + TEXTURE_SETS.length * 3 + 3;
+  const total = Object.keys(SKIES).length + TEXTURE_SETS.length * 3 + 4;
   let done = 0;
   const tick = () => onProgress(++done / total);
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -172,7 +176,22 @@ export async function loadAssets(renderer, onProgress = () => {}, { full = true 
     }
     tick();
   }).catch((err) => { if (full) console.warn('EZ-Tree pines unavailable; using spruces everywhere', err); tick(); });
-  await Promise.all([...skyJobs, ...texJobs, rockJob, dragonJob, pineJob]);
+  const airshipJob = new GLTFLoader().loadAsync(AIRSHIP_URL).then((g) => {
+    g.scene.updateMatrixWorld(true);
+    let mesh = null;
+    g.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox;
+    const size = box.getSize(new THREE.Vector3());
+    const c = box.getCenter(new THREE.Vector3());
+    geometry.translate(-c.x, -box.min.y, -c.z); // centred on its keel line, bottom at y = 0
+    const map = mesh.material.map;
+    if (map) map.colorSpace = THREE.SRGBColorSpace;
+    assets.airship = { geometry, map, size };
+    tick();
+  }).catch((err) => { console.warn('Airship model failed to load; using the built-in one', err); tick(); });
+  await Promise.all([...skyJobs, ...texJobs, rockJob, dragonJob, pineJob, airshipJob]);
   assets.ready = true;
   return assets;
 }

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { DRAGON_STYLES } from './dragon.js';
 import { makeDragon } from './model-dragon.js';
+import { assets } from '../world/assets.js';
 
 export const ENEMY_STATS = {
   wyvern: { hp: 40, speed: 50, radius: 4, score: 100, bite: 6, turn: 1.85 },
@@ -211,7 +212,54 @@ export class Beast extends Enemy {
 }
 
 // ------------------------------------------------------------------ airship
+/**
+ * The sculpted airship (CC-BY, see assets.js), painted in code: its texture is a baked grey clay render, so the
+ * balloon takes the house colour with a stripe of the second colour, the gondola dark wood with brass where the
+ * bake is brightest, and the bake's shading stays on top as detail.
+ */
+function sculptedAirship(colors) {
+  const A = assets.airship;
+  const g = new THREE.Group();
+  const k = 30 / Math.max(A.size.x, A.size.z); // 30 units nose to tail
+  // very dark house colours (some sagas use near-black) would turn the balloon into a silhouette: keep it readable
+  const balloon = new THREE.Color(colors[0]);
+  const hsl = {};
+  balloon.getHSL(hsl);
+  balloon.setHSL(hsl.h, Math.max(hsl.s, 0.35), Math.max(hsl.l, 0.3));
+  const u = {
+    uBalloon: { value: balloon }, uTrim: { value: new THREE.Color(colors[1]) },
+    uWood: { value: new THREE.Color('#5a3d26') }, uH: { value: A.size.y },
+  };
+  const mat = new THREE.MeshStandardMaterial({ map: A.map, roughness: 0.78, metalness: 0.05 });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vAirY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAirY = position.y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vAirY;\nuniform vec3 uBalloon, uTrim, uWood;\nuniform float uH;')
+      .replace('#include <map_fragment>', `
+        float ao = texture2D(map, vMapUv).r;
+        float t = vAirY / uH;
+        vec3 hull = mix(uWood, uTrim * 0.9, smoothstep(0.78, 0.97, ao) * 0.65);   // brass fittings catch the light
+        float band = 1.0 - smoothstep(0.012, 0.022, abs(t - 0.74));
+        vec3 balloon = mix(uBalloon, uTrim, band);
+        vec3 col = mix(hull, balloon, smoothstep(0.4, 0.46, t));
+        diffuseColor.rgb *= col * (0.3 + 0.8 * ao);`);
+  };
+  mat.customProgramCacheKey = () => 'ember-airship';
+  const mesh = new THREE.Mesh(A.geometry, mat);
+  mesh.userData.shared = true; // geometry and texture belong to the asset cache; only the material is ours
+  mesh.scale.setScalar(k);
+  mesh.position.y = -A.size.y * k * 0.3; // hull near the enemy's position, balloon above (like the old model)
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  g.add(mesh);
+  return { group: g, props: [], ballista: null };
+}
+
 function airshipModel(colors) {
+  if (assets.airship) return sculptedAirship(colors);
   const g = new THREE.Group();
   const wood = new THREE.MeshStandardMaterial({ color: '#5b3a24', flatShading: true, roughness: 0.85 });
   const trim = new THREE.MeshStandardMaterial({ color: '#b8923a', flatShading: true, metalness: 0.6, roughness: 0.35 });
@@ -310,7 +358,12 @@ export class Airship extends Enemy {
     return false;
   }
 
-  dispose() { this.object.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+  dispose() {
+    this.object.traverse((o) => {
+      if (o.material) o.material.dispose();
+      if (o.geometry && !o.userData.shared) o.geometry.dispose();
+    });
+  }
 }
 
 // ------------------------------------------------------------------ ballista tower

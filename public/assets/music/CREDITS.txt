@@ -1,0 +1,9 @@
+Music used in Ember Throne (all CC0 / public domain; credited anyway with thanks)
+
+battle-theme-a.mp3            "Battle Theme A" by cynicmusic (The Cynic Project)
+                              https://opengameart.org/content/battle-theme-a  - CC0
+jrpg-epic-rock-battle-loop.mp3  "JRPG Epic Rock Battle Theme #1" (loop) by HydroGene
+                              https://opengameart.org/content/jrpg-epic-rock-battle-theme-1  - CC0
+heartfelt-battle-loop.m4a     "Heartfelt Battle (Loopable, fantasy, strings/piano/horn)" (loop) by request (request.moe)
+                              https://opengameart.org/content/heartfelt-battle-loopable-fantasy-stringspianohorn  - CC0
+(converted from the original .ogg to AAC so Safari can play it)

@@ -60,6 +60,7 @@ input.mouseSteer = store.get('ember.mouse', true);
 
 function titleScreen(message) {
   game.state = 'title';
+  audio.music('story'); // only once audio has been unlocked by a tap or click
   const s = ai.status;
   const status = message || ai.forceOffline
     ? 'Offline: hand-written sagas and a rule-based war director.'

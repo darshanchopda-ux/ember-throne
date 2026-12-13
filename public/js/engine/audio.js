@@ -1,10 +1,20 @@
-// Synthesised sound: no audio files. Wind and drone beds, plus one-shot effects.
+// Sound: synthesised wind, breath and one-shot effects, plus three CC0 music tracks (see public/assets/music/CREDITS.txt)
+// streamed through the same mixer so the sound toggle mutes everything and tracks can crossfade.
+const MUSIC = {
+  story: '/assets/music/heartfelt-battle-loop.m4a',      // menus, story panels, interludes, end screens
+  battle: '/assets/music/battle-theme-a.mp3',            // waves
+  boss: '/assets/music/jrpg-epic-rock-battle-loop.mp3',  // boss fights
+};
+const MUSIC_LEVEL = { story: 0.5, battle: 0.42, boss: 0.5 };
 export class Audio {
   constructor() {
     this.ctx = null;
     this.enabled = true;
     try { const v = localStorage.getItem('ember.sound'); if (v !== null) this.enabled = v === '1'; } catch { /* ignore */ }
     this.last = {};
+    this.tracks = {};      // name -> { el, gain }
+    this.track = null;     // what is playing (or fading in)
+    this.ducked = false;
   }
 
   start() {
@@ -32,6 +42,9 @@ export class Audio {
     this.drone = c.createGain();
     this.drone.gain.value = 0;
     this.drone.connect(this.master);
+    this.musicBus = c.createGain();
+    this.musicBus.gain.value = 1;
+    this.musicBus.connect(this.master);
     this.droneOsc = [];
     const lp = c.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 420;
@@ -71,7 +84,43 @@ export class Audio {
     this.droneOsc[0].frequency.setTargetAtTime(base, t, 1);
     this.droneOsc[1].frequency.setTargetAtTime(base * 1.007, t, 1);
     this.droneOsc[2].frequency.setTargetAtTime(base * (act >= 4 ? 1.189 : 1.498), t, 1); // minor third for the dark acts
-    this.drone.gain.setTargetAtTime(0.9, t, 2);
+    this.drone.gain.setTargetAtTime(0.25, t, 2); // a low bed under the music
+  }
+
+  /** Crossfade to a music track: 'story', 'battle', 'boss', or null for silence. Streams, so phones do not decode it all. */
+  music(name) {
+    if (!this.ctx || name === this.track) return;
+    const t = this.ctx.currentTime;
+    const prev = this.track && this.tracks[this.track];
+    if (prev) {
+      prev.gain.gain.setTargetAtTime(0, t, 0.6);
+      const el = prev.el;
+      setTimeout(() => { if (this.tracks[this.track] !== prev) el.pause(); }, 3000);
+    }
+    this.track = name;
+    if (!name || !MUSIC[name]) return;
+    let tr = this.tracks[name];
+    if (!tr) {
+      const el = document.createElement('audio');
+      el.src = MUSIC[name];
+      el.loop = true;
+      el.preload = 'auto';
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0;
+      this.ctx.createMediaElementSource(el).connect(gain).connect(this.musicBus);
+      tr = this.tracks[name] = { el, gain };
+    }
+    if (name !== 'story' || tr.el.paused) { if (name !== 'story') tr.el.currentTime = 0; } // battles start from the top
+    tr.el.play().catch(() => { /* blocked until a gesture; the next music() call after one will start it */ });
+    tr.gain.gain.cancelScheduledValues(t);
+    tr.gain.gain.setTargetAtTime(MUSIC_LEVEL[name], t, 0.8);
+  }
+
+  /** Pause menu and dialogs: music drops back, effects beds stop. */
+  duck(on) {
+    if (!this.ctx || on === this.ducked) return;
+    this.ducked = on;
+    this.musicBus.gain.setTargetAtTime(on ? 0.35 : 1, this.ctx.currentTime, 0.3);
   }
 
   silenceBeds() {

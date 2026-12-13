@@ -167,6 +167,7 @@ export class Game {
     this.buildWorld(act, this.seed + act * 101);
     this.respawn();
     this.state = 'story';
+    this.audio.music('story');
     this.cineSnap = true; // new act, new world: the story camera starts fresh
     this.hud.show(false);
     this.input.showTouch(false);
@@ -200,6 +201,7 @@ export class Game {
     run.actStart = this.time;
     if (act > store.get('ember.maxAct', 1)) store.set('ember.maxAct', act); // unlocks "Replay an act" up to here
     this.state = 'play';
+    this.audio.music('battle');
     this.hud.show(true);
     this.input.showTouch(true);
     this.input.enabled = true;
@@ -236,6 +238,7 @@ export class Game {
 
     // act cleared
     this.state = 'story';
+    this.audio.music('story');
     this.input.enabled = false;
     this.input.showTouch(false);
     this.hud.show(false);
@@ -321,6 +324,7 @@ export class Game {
     this.boss = boss;
     this.hud.setBoss(boss);
     this.audio.play('roar');
+    this.audio.music('boss');
     this.taunt(plan.taunt, R.speakerForAct(act), name);
   }
 
@@ -526,11 +530,13 @@ export class Game {
     if (on) {
       if (this.state !== 'play') return;
       this.state = 'paused';
+      this.audio.duck(true);
       this.input.enabled = false;
       this.audio.silenceBeds();
       this.screens.show('pause');
     } else if (this.state === 'paused') {
       this.state = 'play';
+      this.audio.duck(false);
       this.input.enabled = true;
       this.input.clearEdges(); // an Esc pressed while paused must not pause again on the first frame
       this.screens.hideAll();
@@ -546,6 +552,7 @@ export class Game {
 
   finish() {
     if (this.run) this.run.finished = true;
+    this.audio.music('story');
     this.state = 'title';
     this.input.enabled = false;
     this.input.showTouch(false);

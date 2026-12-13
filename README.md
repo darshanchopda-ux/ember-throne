@@ -23,6 +23,14 @@ code. A small Node/Express server serves the game and makes every AI call; keys 
   (https://sketchfab.com/norberto3d) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Used for the
   player, the bosses and (tinted, without the rider) the enemy dragons. Compressed to `dragon.glb` with gltf-transform
   (meshopt; geometry, names and animation unchanged); its licence file is in `public/assets/models/dragon_flying/`.
+* **War airship:** This work is based on "ADD YOUR PART TO THIS SCENE"
+  (https://sketchfab.com/3d-models/add-your-part-to-this-scene-1dc02d32af6b4f31911bad413c4909d2) by pinguinoconpulgares
+  (https://sketchfab.com/pinguinoconpulgares) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+  Its baked grey texture is re-encoded as JPEG and painted in house colours by a shader; licence file in
+  `public/assets/models/airship/`.
+* **Music (CC0, credited with thanks):** "Battle Theme A" by cynicmusic (waves), "JRPG Epic Rock Battle Theme #1" by
+  HydroGene (bosses), "Heartfelt Battle (Loopable)" by request, converted to AAC for Safari (menus and story). Sources in
+  `public/assets/music/CREDITS.txt`. Sound effects are still synthesised in code.
 * **Near-camera pines:** generated at load time with [EZ-Tree](https://github.com/dgreenheck/ez-tree) by Dan Greenheck (MIT).
 * **Ambient occlusion:** [N8AO](https://github.com/N8python/n8ao) (ISC).
 * **Volumetric clouds:** written for this game (a raymarched cloud deck with sun-marched self-shadowing).
