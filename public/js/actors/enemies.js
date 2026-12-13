@@ -198,6 +198,7 @@ export class Beast extends Enemy {
 
   updateDeath(ctx) {
     this.dying += ctx.dt;
+    this.dragon.dying = true; // the sculpted wyvern plays its own death clip
     this.vel.y -= 50 * ctx.dt;
     this.pos.addScaledVector(this.vel, ctx.dt);
     this.dragon.root.position.copy(this.pos);

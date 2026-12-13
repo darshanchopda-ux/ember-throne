@@ -3,6 +3,7 @@
 // clip, so flapping vs gliding is played by changing the clip's speed; turns and climbs lean the whole body.
 import * as THREE from 'three';
 import { Dragon } from './dragon.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { assets } from '../world/assets.js';
 
 const BASE_SPAN = 20;      // wingspan in world units at style.scale 1
@@ -98,8 +99,97 @@ export class ModelDragon {
   }
 }
 
-/** The sculpted model when it loaded, otherwise the procedural dragon. */
+/**
+ * The skinned "Mega Wyvern" (CC-BY-NC-SA-4.0) for the riderless enemies: its hovering "Idle" clip is the wingbeat,
+ * tilted nose-down so it reads as forward flight; it plays its own "Death" clip when shot down.
+ */
+export class WyvernModel {
+  constructor(style, overrides = {}) {
+    this.style = { ...style, ...overrides };
+    const s = this.style;
+    const src = assets.wyvern;
+    this.root = new THREE.Group();
+    this.model = new THREE.Group();
+    this.root.add(this.model);
+    const inst = cloneSkinned(src.scene); // each wyvern needs its own skeleton
+    const k = (BASE_SPAN * 1.3 * (s.span || 1) * (s.scale || 1)) / src.span;
+    inst.scale.setScalar(k);
+    inst.position.copy(src.center).multiplyScalar(-k);
+    this.tilt = new THREE.Group();
+    this.tilt.rotation.x = 0.35; // the hover pose is ~25 degrees nose-up: level it out for flight
+    this.tilt.add(inst);
+    this.model.add(this.tilt);
+    this.mats = [];
+    const tint = s.modelTint ? new THREE.Color(s.modelTint) : null;
+    const glow = new THREE.Color(s.glow || '#9aff4a');
+    inst.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = o.material.clone();
+      // the export marks the hide fully metallic, which renders it nearly black outdoors: treat it as scaled skin
+      o.material.metalness = 0.15;
+      o.material.roughness = 0.7;
+      if (tint) o.material.color.copy(new THREE.Color(1, 1, 1).lerp(tint, 0.5)); // a hint of the style's hue
+      o.material.emissive = glow.clone();
+      o.material.emissiveIntensity = 0;
+      o.castShadow = true;
+      o.frustumCulled = false; // skinning moves vertices outside the bind-pose bounds
+      this.mats.push(o.material);
+    });
+    this.head = src.headName ? inst.getObjectByName(src.headName) : null;
+    this.mixer = new THREE.AnimationMixer(inst);
+    this.action = this.mixer.clipAction(src.idle);
+    this.action.play();
+    this.action.time = Math.random() * src.idle.duration;
+    this.deathClip = src.death;
+    this.speed = 1;
+    this.glide = 0; this.flapRate = NATURAL_RATE; this.jaw = 0; this.turn = 0; this.climb = 0; this.hurt = 0;
+    this.dying = false;
+    const self = this;
+    this._glow = 0;
+    this.bodyMat = {
+      get emissiveIntensity() { return self._glow; },
+      set emissiveIntensity(v) { self._glow = v; for (const m of self.mats) m.emissiveIntensity = v; },
+    };
+  }
+
+  update(dt) {
+    if (this.dying && this.deathClip && !this.deathAction) {
+      this.deathAction = this.mixer.clipAction(this.deathClip);
+      this.deathAction.setLoop(THREE.LoopOnce, 1);
+      this.deathAction.clampWhenFinished = true;
+      this.deathAction.reset().play();
+      this.action.crossFadeTo(this.deathAction, 0.2, false);
+    }
+    const rate = THREE.MathUtils.lerp(this.flapRate, 0.6, this.glide);
+    this.speed += (rate / NATURAL_RATE - this.speed) * (1 - Math.exp(-4 * dt));
+    this.mixer.update(dt * (this.dying ? 1 : this.speed));
+    const k = 1 - Math.exp(-6 * dt);
+    this.model.rotation.z += (-this.turn * 0.35 - this.model.rotation.z) * k;
+    this.model.rotation.x += (-this.climb * 0.18 - this.model.rotation.x) * k;
+    if (this.hurt > 0) this.hurt = Math.max(0, this.hurt - dt * 4);
+    this.bodyMat.emissiveIntensity = this.hurt * 1.2;
+  }
+
+  /** Mouth: just in front of the head bone, along the direction the wyvern faces. */
+  mouthWorld(outPos, outDir) {
+    const dir = outDir || new THREE.Vector3();
+    this.root.getWorldDirection(dir);
+    if (this.head) this.head.getWorldPosition(outPos).addScaledVector(dir, 1.5);
+    else this.root.getWorldPosition(outPos).addScaledVector(dir, 6);
+    return outPos;
+  }
+
+  dispose() {
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.mixer.getRoot());
+    for (const m of this.mats) m.dispose();
+  }
+}
+
+/** The sculpted models when they loaded (the wyvern for riderless wyverns and spitters), otherwise the procedural dragon. */
 export function makeDragon(style, overrides = {}) {
+  const s = { ...style, ...overrides };
+  if (s.wyvern && !s.rider && assets.wyvern) return new WyvernModel(style, overrides);
   if (assets.dragon) return new ModelDragon(style, overrides);
   return new Dragon(style, overrides);
 }

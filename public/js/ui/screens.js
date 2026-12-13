@@ -23,7 +23,7 @@ const TEMPLATE = `
     <p class="status" id="title-status"></p>
     <p class="status" id="title-high"></p>
     <p class="cw">Contains fantasy violence. Gore is off by default (Settings).</p>
-    <p class="cw">Dragon: “Dragon flying” by NORBERTO-3D · Airship: “Add your part to this scene” by pinguinoconpulgares (both CC BY 4.0) · Music: cynicmusic, HydroGene, request (CC0) · Skies and textures: Poly Haven (CC0)</p>
+    <p class="cw">Dragon: “Dragon flying” by NORBERTO-3D · Airship: “Add your part to this scene” by pinguinoconpulgares (both CC BY 4.0) · Wyverns: “Mega Wyvern” by ArachnoBoy (CC BY-NC-SA 4.0) · Music: cynicmusic, HydroGene, request (CC0) · Skies and textures: Poly Haven (CC0)</p>
   </div>
 </section>
 

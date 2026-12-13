@@ -14,7 +14,29 @@ export const SKIES = {
 };
 const TEXTURE_SETS = ['aerial_grass_rock', 'aerial_rocks_02', 'snow_field_aerial', 'rock_face_03', 'castle_wall_slates'];
 
-export const assets = { sky: {}, tex: {}, rocks: [], dragon: null, airship: null, pines: [], ready: false };
+export const assets = { sky: {}, tex: {}, rocks: [], dragon: null, airship: null, wyvern: null, pines: [], ready: false };
+
+// "Mega Wyvern" by ArachnoBoy (sketchfab.com/vang807), CC-BY-NC-SA-4.0 (non-commercial, share-alike): a skinned
+// wyvern with 11 clips. Used for the wyvern and acid-spitter enemies; see the licence notes in the README.
+const WYVERN_URL = '/assets/models/wyvern/scene.gltf';
+
+/** Measure the wyvern in its hovering "Idle" pose: wingspan, centre and its head bone. */
+function prepareWyvern(gltf) {
+  const scene = gltf.scene;
+  const find = (n) => THREE.AnimationClip.findByName(gltf.animations, n);
+  const idle = find('Idle') || gltf.animations[0];
+  const mixer = new THREE.AnimationMixer(scene);
+  mixer.clipAction(idle).play();
+  mixer.update(0.6);
+  scene.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(scene, true);
+  let head = null;
+  scene.traverse((o) => { if (!head && o.isBone && /Head/.test(o.name)) head = o; });
+  mixer.stopAllAction();
+  mixer.uncacheRoot(scene);
+  const size = box.getSize(new THREE.Vector3());
+  return { scene, idle, death: find('Death'), spit: find('Fire Balls'), bite: find('Combo Hit'), span: size.x, center: box.getCenter(new THREE.Vector3()), headName: head ? head.name : null };
+}
 
 // "ADD YOUR PART TO THIS SCENE" by pinguinoconpulgares (sketchfab.com/pinguinoconpulgares), CC-BY-4.0: a steampunk
 // airship whose texture is a baked grey clay render; the game tints it with each enemy house's colours.
@@ -110,7 +132,7 @@ function loadTex(loader, url, srgb, maxAniso) {
  */
 export async function loadAssets(renderer, onProgress = () => {}, { full = true } = {}) {
   if (assets.ready) return assets;
-  const total = Object.keys(SKIES).length + TEXTURE_SETS.length * 3 + 4;
+  const total = Object.keys(SKIES).length + TEXTURE_SETS.length * 3 + 5;
   let done = 0;
   const tick = () => onProgress(++done / total);
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -191,7 +213,9 @@ export async function loadAssets(renderer, onProgress = () => {}, { full = true 
     assets.airship = { geometry, map, size };
     tick();
   }).catch((err) => { console.warn('Airship model failed to load; using the built-in one', err); tick(); });
-  await Promise.all([...skyJobs, ...texJobs, rockJob, dragonJob, pineJob, airshipJob]);
+  const wyvernJob = new GLTFLoader().loadAsync(WYVERN_URL).then((g) => { assets.wyvern = prepareWyvern(g); tick(); })
+    .catch((err) => { console.warn('Wyvern model failed to load; wyverns use the dragon model', err); tick(); });
+  await Promise.all([...skyJobs, ...texJobs, rockJob, dragonJob, pineJob, airshipJob, wyvernJob]);
   assets.ready = true;
   return assets;
 }

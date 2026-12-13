@@ -23,6 +23,11 @@ code. A small Node/Express server serves the game and makes every AI call; keys 
   (https://sketchfab.com/norberto3d) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Used for the
   player, the bosses and (tinted, without the rider) the enemy dragons. Compressed to `dragon.glb` with gltf-transform
   (meshopt; geometry, names and animation unchanged); its licence file is in `public/assets/models/dragon_flying/`.
+* **Wyverns and acid spitters:** This work is based on "Mega Wyvern"
+  (https://sketchfab.com/3d-models/mega-wyvern-f8caf90ad5da4017b0dddfe880cf37cc) by ArachnoBoy
+  (https://sketchfab.com/vang807) licensed under CC-BY-NC-SA-4.0 (http://creativecommons.org/licenses/by-nc-sa/4.0/).
+  Changes: rendered non-metallic, tinted per enemy type, tilted for forward flight; its Idle and Death clips are used.
+  Licence file in `public/assets/models/wyvern/`. **Non-commercial, share-alike:** see the licence note below.
 * **War airship:** This work is based on "ADD YOUR PART TO THIS SCENE"
   (https://sketchfab.com/3d-models/add-your-part-to-this-scene-1dc02d32af6b4f31911bad413c4909d2) by pinguinoconpulgares
   (https://sketchfab.com/pinguinoconpulgares) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
@@ -162,6 +167,12 @@ latency and whether the AI or the fallback produced it, and whether the saga and
 | 11 | Instructions | Welcome screen with rules and controls (touch controls on phones), How to play | Seen in the browser |
 | 12 | Timer (optional) | Act clock under the score with the speed bonus counting down from 7:00 | Seen in the browser; `test/powerups.test.js` |
 | 13 | Rewards and power-ups (optional) | Healing ember, Dragonfire (endless flame), Wardstone (shield), Phoenix feather (+1 life) | `test/powerups.test.js` + pickup in the browser |
+
+**Licence note on the wyvern model.** "Mega Wyvern" is CC BY-NC-SA 4.0: it may not be used commercially, and the adapted
+model (the copy shipped in `public/assets/models/wyvern/`) is shared under the same licence. Ember Throne is a
+non-commercial student project. Inside the file, the mesh and rig are named "Dragon_Boss_05.fbx" / "Bip001", which suggests
+the model may come from another game or asset pack; its provenance was not verified. If the game is ever used commercially or
+the licence is in doubt, delete that folder: wyverns and spitters then fall back to the tinted dragon model automatically.
 
 ## Limitations and what was not verified
 
