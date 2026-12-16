@@ -40,6 +40,27 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// The photo sky, drawn by hand instead of scene.background: real HDR photos hold the sun at thousands of times the sky's
+// brightness, which blows the whole frame white through bloom. Here highlights roll off smoothly above a knee, so the sun
+// stays a bright disc with a soft glow while clouds and blue sky keep their detail. (Lighting still uses the raw HDR.)
+const PHOTO_FRAG = /* glsl */`
+uniform sampler2D tSky; uniform float uIntensity; uniform float uKnee; uniform float uRoll; uniform float uSat; uniform float uFlash;
+uniform vec3 uTint;
+varying vec3 vDir;
+#include <common>
+void main() {
+  vec3 d = normalize(vDir);
+  vec3 col = texture2D(tSky, equirectUv(d)).rgb * uIntensity * uTint;
+  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  if (l > uKnee) col *= (uKnee + uRoll * (1.0 - exp(-(l - uKnee) / uRoll))) / l;  // soft highlight roll-off
+  float l2 = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = max(vec3(0.0), mix(vec3(l2), col, uSat));                                 // a touch more colour in the sky
+  col += vec3(0.75, 0.8, 1.0) * uFlash;
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 export class Atmosphere {
   constructor(scene, renderer) {
     this.scene = scene;
@@ -54,6 +75,17 @@ export class Atmosphere {
     this.dome.frustumCulled = false;
     this.dome.renderOrder = -10;
     scene.add(this.dome);
+    this.photoUniforms = {
+      tSky: { value: null }, uIntensity: { value: 1 }, uKnee: { value: 0.7 }, uRoll: { value: 0.45 }, uSat: { value: 1.15 },
+      uFlash: { value: 0 }, uTint: { value: new THREE.Color(1, 1, 1) },
+    };
+    this.photoDome = new THREE.Mesh(new THREE.SphereGeometry(4000, 64, 32), new THREE.ShaderMaterial({
+      vertexShader: SKY_VERT, fragmentShader: PHOTO_FRAG, uniforms: this.photoUniforms, side: THREE.BackSide, depthWrite: false, fog: false,
+    }));
+    this.photoDome.frustumCulled = false;
+    this.photoDome.renderOrder = -10;
+    this.photoDome.visible = false;
+    scene.add(this.photoDome);
 
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.8);
     scene.add(this.hemi);
@@ -104,9 +136,15 @@ export class Atmosphere {
     if (photo) {
       // a real sky: the HDR photo is the background, lights the world (IBL) and sets the sun and the haze colour
       this.dome.visible = false;
-      this.scene.background = photo.texture;
+      this.scene.background = null;
+      this.photoDome.visible = true;
       this.bgBase = env.skyIntensity || 1;
-      this.scene.backgroundIntensity = this.bgBase;
+      const pu = this.photoUniforms;
+      pu.tSky.value = photo.texture;
+      pu.uIntensity.value = this.bgBase;
+      pu.uKnee.value = env.skyKnee ?? 0.7;
+      pu.uSat.value = env.skySat ?? 1.15;
+      pu.uTint.value.set(...(env.skyTint || [1, 1, 1]));
       if (!this.envCache.has(env.hdr)) this.envCache.set(env.hdr, this.pmrem.fromEquirectangular(photo.texture));
       this.scene.environment = this.envCache.get(env.hdr).texture;
       this.scene.environmentIntensity = env.envIntensity * (env.skyIntensity || 1);
@@ -125,6 +163,7 @@ export class Atmosphere {
       }
     } else {
       this.dome.visible = true;
+      this.photoDome.visible = false;
       this.scene.background = null;
       // Image-based lighting from the hand-made sky, so every PBR surface agrees with its colour.
       const envScene = new THREE.Scene();
@@ -148,6 +187,7 @@ export class Atmosphere {
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 3.5);
     this.uniforms.flash.value = this.flash * 0.6;
     this.hemi.intensity = this.hemiBase + this.flash * 2.5; // lightning lights the whole scene, not just the sky
-    if (this.scene.background) this.scene.backgroundIntensity = this.bgBase * (1 + this.flash * 2.5);
+    this.photoDome.position.copy(focus);
+    this.photoUniforms.uFlash.value = this.flash * 0.5;
   }
 }

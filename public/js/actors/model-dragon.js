@@ -180,8 +180,10 @@ export class WyvernModel {
   }
 
   dispose() {
+    const root = this.mixer.getRoot();
     this.mixer.stopAllAction();
-    this.mixer.uncacheRoot(this.mixer.getRoot());
+    this.mixer.uncacheRoot(root);
+    root.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose(); }); // frees the bone texture
     for (const m of this.mats) m.dispose();
   }
 }

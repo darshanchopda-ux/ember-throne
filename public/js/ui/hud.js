@@ -41,6 +41,8 @@ export class Hud {
       </div>
       <div class="warn" role="status"></div>
       <div class="callout" role="status"></div>
+      <div class="cine-bar top" aria-hidden="true"></div><div class="cine-bar bottom" aria-hidden="true"></div>
+      <div class="boss-card" role="status"><div class="bc-name"></div><div class="bc-title"></div></div>
       <div class="subtitle" aria-live="polite" hidden><div class="portrait"></div><div><b class="who"></b><p class="line"></p></div></div>
       <div class="hint" hidden></div>
       <div class="vignette"></div>
@@ -66,6 +68,7 @@ export class Hud {
     this.bossHp = this.q('.bosshp i');
     this.warnEl = this.q('.warn');
     this.calloutEl = this.q('.callout');
+    this.bossCard = this.q('.boss-card');
     this.sub = this.q('.subtitle');
     this.hintEl = this.q('.hint');
     this.vignette = this.q('.vignette');
@@ -111,6 +114,16 @@ export class Hud {
   hint(text) {
     this.hintEl.hidden = !text;
     if (text) this.hintEl.textContent = text;
+  }
+
+  /** Boss entrance: letterbox bars and the boss's name; the rest of the HUD steps back. */
+  cinematic(on, name = '', title = '') {
+    this.root.classList.toggle('cine', on);
+    document.body.classList.toggle('cine', on); // the reticle canvas and touch buttons live outside the HUD root
+    if (on) {
+      this.bossCard.querySelector('.bc-name').textContent = name;
+      this.bossCard.querySelector('.bc-title').textContent = title;
+    }
   }
 
   callout(text, ms = 1800) {

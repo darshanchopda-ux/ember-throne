@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { DRAGON_STYLES } from './dragon.js';
 import { makeDragon } from './model-dragon.js';
 import { assets } from '../world/assets.js';
+import { ARENA } from '../game/rules.js';
 
 export const ENEMY_STATS = {
   wyvern: { hp: 40, speed: 50, radius: 4, score: 100, bite: 6, turn: 1.85 },
@@ -141,6 +142,13 @@ export class Beast extends Enemy {
     tmp.copy(this.pos).addScaledVector(this.forward, 30);
     if (ctx.world.collide(tmp, 6).hit) want.y += 1.5;
     if (this.pos.y < ctx.world.ground(this.pos.x, this.pos.z) + 30) want.y += 1; // stay above the treetops
+    // never lead the fight out of the battle: past the edge, steer back towards the middle
+    const r = Math.hypot(this.pos.x, this.pos.z);
+    if (r > ARENA - 120) {
+      const k = (r - (ARENA - 120)) / 60;
+      want.x -= (this.pos.x / r) * k;
+      want.z -= (this.pos.z / r) * k;
+    }
     want.normalize();
     // turn toward the wanted direction at a limited rate
     const angle = this.forward.angleTo(want);
@@ -201,6 +209,12 @@ export class Beast extends Enemy {
     this.dragon.dying = true; // the sculpted wyvern plays its own death clip
     this.vel.y -= 50 * ctx.dt;
     this.pos.addScaledVector(this.vel, ctx.dt);
+    const g = ctx.world.ground(this.pos.x, this.pos.z);
+    if (this.pos.y < g + 1) { // hits the ground: a burst of dust and it is gone
+      this.pos.y = g + 1;
+      ctx.effects.impact(this.pos, ctx.world.normal ? ctx.world.normal(this.pos.x, this.pos.z) : new THREE.Vector3(0, 1, 0), 35);
+      return true;
+    }
     this.dragon.root.position.copy(this.pos);
     this.dragon.root.rotateZ(ctx.dt * 5);
     this.dragon.glide = 1;
@@ -335,6 +349,12 @@ export class Airship extends Enemy {
     if (!this.alive) {
       this.dying += dt;
       this.pos.y -= (10 + this.dying * 25) * dt;
+      const g = ctx.world.ground(this.pos.x, this.pos.z);
+      if (this.pos.y < g + 4) { // the wreck smashes into the valley
+        ctx.effects.explosion(tmp.copy(this.pos).setY(g + 6), 1.6);
+        ctx.effects.impact(tmp, new THREE.Vector3(0, 1, 0), 60);
+        return true;
+      }
       this.object.position.copy(this.pos);
       this.object.rotation.z += dt * 0.4;
       if (Math.random() < 0.3) ctx.effects.explosion(tmp.copy(this.pos).add(new THREE.Vector3((Math.random() - 0.5) * 16, 8 + Math.random() * 10, (Math.random() - 0.5) * 20)), 0.35);
@@ -344,7 +364,12 @@ export class Airship extends Enemy {
     const x = this.centre.x + Math.cos(this.orbitA) * this.orbitR;
     const z = this.centre.z + Math.sin(this.orbitA) * this.orbitR;
     const prev = this.pos.clone();
-    this.pos.set(x, this.altitude + Math.sin(ctx.time * 0.5 + this.id) * 3, z);
+    // hold the cruising height, but always clear the ground below (orbits cross hills) and the castle's towers
+    const clear = ctx.world.ground(x, z) + 60;
+    const wantY = Math.max(this.altitude, clear) + Math.sin(ctx.time * 0.5 + this.id) * 3;
+    const y = this.pos.y + (wantY - this.pos.y) * (1 - Math.exp(-1.5 * dt));
+    this.pos.set(x, Math.max(y, clear - 20), z);
+    if (ctx.world.collide(tmp.copy(this.pos), 18).hit) this.pos.y += 40 * dt;
     this.vel.subVectors(this.pos, prev).divideScalar(Math.max(dt, 1e-4));
     this.object.position.copy(this.pos);
     this.object.rotation.y = Math.atan2(this.vel.x, this.vel.z);

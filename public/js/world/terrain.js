@@ -274,6 +274,12 @@ export class Valley {
     return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + e * tx) * tz;
   }
 
+  /** Surface normal of the ground at (x, z). */
+  normal(x, z, out = new THREE.Vector3()) {
+    const s = 3;
+    return out.set(this.ground(x - s, z) - this.ground(x + s, z), 2 * s, this.ground(x, z - s) - this.ground(x, z + s)).normalize();
+  }
+
   slope(x, z) {
     const s = 4;
     const dx = this.ground(x + s, z) - this.ground(x - s, z), dz = this.ground(x, z + s) - this.ground(x, z - s);
@@ -478,6 +484,11 @@ export class Valley {
       wall.rotateY(-ang);
       wall.translate(mid.x, top + wallH / 2 - 1, mid.z);
       parts.push(wall);
+      // collision: a row of short pillars along the wall
+      for (let k = 0.5; k < len; k += 5) {
+        const q = a.clone().lerp(b, k / len);
+        this.blockers.push({ x: q.x, z: q.z, r: 3.2, top: top + wallH });
+      }
       if (!broken) {
         // crenellations
         const merlons = Math.floor(len / 4);

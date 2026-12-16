@@ -49,6 +49,7 @@ export class Game {
       combat: this.combat, telemetry: this.telemetry,
       hooks: {
         bossCallout: (b, text) => { this.hud.callout(text); this.audio.play('roar'); },
+        bossArrived: (b) => this.onBossArrived(b),
         bossPhase: (b, i) => this.onBossPhase(b, i),
         shake: (a) => this.chase.shake(a),
       },
@@ -61,9 +62,12 @@ export class Game {
 
   worldApi() {
     const valley = this.valley;
+    this.wind = this.wind || new THREE.Vector3();
     return {
       collide: (p, r) => valley.collide(p, r),
       ground: (x, z) => valley.ground(x, z),
+      normal: (x, z, out) => valley.normal(x, z, out),
+      wind: this.wind,
       get seaLevel() { return 0; }, // the river; flying low is limited by the ground itself now
     };
   }
@@ -77,8 +81,12 @@ export class Game {
     this.clouds.apply(env, this.view.q, this.valley, mulberry32(seed + 3));
     if (this.vclouds) this.vclouds.apply(env.vclouds, this.atmos);
     this.effects.setWeather(env.specials.includes('snow') ? 'snow' : null);
-    this.view.setBloom(act >= 4 ? 0.7 : 0.45, act >= 4 ? 0.8 : 0.88);
+    // threshold above anything the (rolled-off) sky can reach: only fire, lava, explosions and glowing eyes bloom
+    this.view.setBloom(act >= 4 ? 0.7 : 0.5, 1.25);
     this.view.setGrade(act);
+    // wind: a steady breeze per act plus gusts (stormy acts blow harder)
+    this.windBase = new THREE.Vector3(...(env.wind || [3, 0, 1.5]));
+    this.effects.setWind(this.wind);
     this.clearEnemies();
     this.powerups.clear();
     this.effects.clear();
@@ -97,6 +105,8 @@ export class Game {
 
   clearEnemies() {
     if (this.powerups) this.powerups.clear();
+    if (this.bossIntro) { this.bossIntro = null; this.hud.cinematic(false); }
+    this.pendingTaunt = null;
     for (const e of this.enemies) { this.scene.remove(e.object); e.dispose(); }
     this.enemies.length = 0;
     this.boss = null;
@@ -145,6 +155,12 @@ export class Game {
       }
     }
     const run = this.run;
+    if (startAct > 4) {
+      // starting after the feast: the betrayal has already happened, so decide it now (the traitor's dragon is absent)
+      this.screens.loading('The feast hall falls silent…');
+      this.betrayal = await this.ai.betrayal({ saga: this.saga, choices: this.choices, gore: this.gore });
+      if (this.run !== run) return;
+    }
     for (let act = startAct; act <= R.TOTAL_ACTS; act++) {
       const ok = await this.playAct(act);
       if (!ok || this.run !== run) break;
@@ -317,15 +333,22 @@ export class Game {
     }
     const boss = new Boss({ act, plan, name, title, color });
     boss.flame = new FlameStream(this.scene, { length: 95, radius: 11, light: false });
+    // the entrance: it appears far off, high over the mountains ahead, and flies in to meet you
     const f = new THREE.Vector3(this.player.forward.x, 0, this.player.forward.z).normalize();
-    boss.place(this.player.pos.clone().addScaledVector(f, 260).setY(this.player.pos.y + 40), f.clone().negate());
+    const from = this.player.pos.clone().addScaledVector(f, 950);
+    from.y = Math.max(this.player.pos.y + 240, this.valley.ground(from.x, from.z) + 160);
+    boss.place(from, f.clone().negate());
+    const p = this.player;
+    boss.beginEntrance((out) => out.copy(p.pos).addScaledVector(p.forward, 120).setY(p.pos.y + 22), 4.4);
+    this.bossIntro = { t: 0, dur: 4.6, boss };
     this.scene.add(boss.object);
     this.enemies.push(boss);
     this.boss = boss;
     this.hud.setBoss(boss);
+    this.hud.cinematic(true, name, title);
     this.audio.play('roar');
     this.audio.music('boss');
-    this.taunt(plan.taunt, R.speakerForAct(act), name);
+    this.pendingTaunt = { text: plan.taunt, speaker: R.speakerForAct(act), name };
   }
 
   taunt(text, speaker, nameOverride) {
@@ -356,10 +379,54 @@ export class Game {
     if (e.kind === 'boss') { this.hud.callout(`${e.name} falls!`, 2600); this.chase.shake(1); }
     // rewards: fallen enemies sometimes drop a power-up where they died (never below the treetops)
     const drop = R.rollDrop(e.kind, this.run);
+    if (drop && e.kind === 'boss') { this.onPowerUp(drop); return; } // the act ends moments later: claim the spoils at once
     if (drop && e.pos) {
       const at = e.pos.clone();
       at.y = Math.max(at.y, this.valley.ground(at.x, at.z) + 20);
       this.powerups.spawn(drop, at);
+    }
+  }
+
+  /** Wingtip vapour in fast dives and boosts; dust or spray thrown up when skimming the ground or the river. */
+  flightFx(dt, p) {
+    if (!p.alive) return;
+    this.fxT = (this.fxT || 0) - dt;
+    if (this.fxT > 0) return;
+    this.fxT = 1 / 30;
+    const fx = this.effects;
+    if (p.speed > 58) {
+      const k = Math.min(1, (p.speed - 58) / 30);
+      const step = p.speed / 30; // distance flown since the last puff: fill it so the trail reads as one streak
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          const tip = new THREE.Vector3().copy(p.pos).addScaledVector(p.right, side * 9.5).addScaledVector(p.forward, -2 - (j / 3) * step);
+          fx.smoke.emit(1, { pos: tip, dir: p.forward.clone().negate(), spread: 0.03, speed: [1, 3], life: [0.45, 0.7], size: [1.2, 3.4], c0: [0.92, 0.94, 0.97], c1: [0.92, 0.94, 0.97], a0: 0.22 * k, a1: 0, drag: 2, grav: 0 });
+        }
+      }
+    }
+    const g = this.valley.ground(p.pos.x, p.pos.z);
+    const alt = p.pos.y - Math.max(g, 0);
+    if (alt < 22 && p.speed > 30) {
+      const k = 1 - alt / 22;
+      const below = new THREE.Vector3(p.pos.x, Math.max(g, 0) + 0.5, p.pos.z).addScaledVector(p.forward, -6);
+      const water = g < 0.5;
+      fx.smoke.emit(Math.ceil(2 * k), {
+        pos: below, dir: new THREE.Vector3(0, 1, 0), spread: 1.2, speed: [4, 12], life: [0.8, 1.6], size: [3, 10 * k + 3],
+        c0: water ? [0.75, 0.8, 0.85] : [0.3, 0.26, 0.2], c1: water ? [0.85, 0.88, 0.9] : [0.36, 0.33, 0.28],
+        a0: (water ? 0.35 : 0.4) * k, a1: 0, drag: 1.6, grav: water ? 4 : -1,
+      });
+    }
+  }
+
+  onBossArrived(boss) {
+    this.bossIntro = null;
+    this.hud.cinematic(false);
+    this.audio.play('roar');
+    this.chase.shake(0.7);
+    if (this.pendingTaunt) {
+      const t = this.pendingTaunt;
+      this.pendingTaunt = null;
+      this.taunt(t.text, t.speaker, t.name);
     }
   }
 
@@ -402,6 +469,10 @@ export class Game {
       this.lightningT -= dt;
       if (this.lightningT <= 0) { this.atmos.lightning(1); this.audio.play('thunder'); this.lightningT = 6 + Math.random() * 9; }
     }
+    if (this.windBase) {
+      const gust = 0.6 + 0.4 * Math.sin(this.time * 0.37) + 0.25 * Math.sin(this.time * 1.31 + 1.7);
+      this.wind.copy(this.windBase).multiplyScalar(gust);
+    }
     this.atmos.update(dt, this.view.camera.position);
     this.clouds.update(dt, this.time, this.view.camera.position);
     if (this.vclouds) this.vclouds.update(dt, this.view.camera);
@@ -442,9 +513,20 @@ export class Game {
   updatePlay(dt, inp) {
     const p = this.player;
     const run = this.run;
+    if (this.bossIntro) {
+      // the boss is flying in: hands off the controls (level flight, no fire) while the camera watches it come
+      const bi = this.bossIntro;
+      bi.t += dt;
+      inp = { ...inp, steerX: 0, steerY: -p.pitch * 1.5, fire: false, fireball: false, dodge: 0, boost: false };
+      p.invuln = Math.max(p.invuln, 0.5);
+      if (bi.t > bi.dur + 2 || !bi.boss.alive) this.onBossArrived(bi.boss); // safety: never get stuck in the intro
+    }
     const ev = p.update(dt, inp, this.ctx.world);
     if (ev.dodged) { this.telemetry.dodge(); this.audio.play('whoosh'); }
     if (ev.hitIsland) { const d = p.damage(ev.hitIsland); if (d) this.onPlayerHurt(d, 'collision'); }
+    if (ev.impact) { this.effects.impact(ev.impact.pos, ev.impact.normal, ev.impact.strength); this.chase.shake(Math.min(0.8, ev.impact.strength / 40)); this.audio.play('bite'); }
+    this.flightFx(dt, p);
+    if (ev.crash) { this.effects.impact(ev.crash, new THREE.Vector3(0, 1, 0), 60); this.effects.explosion(ev.crash, 0.8); this.chase.shake(0.9); this.audio.play('explode'); }
     this.combat.update(dt, this.time, inp);
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {
@@ -477,7 +559,11 @@ export class Game {
         this.respawning = true;
         this.telemetry.died();
         const outcome = R.loseLife(run);
-        if (outcome === 'gameover') { run.over = true; this.endStage('gameover'); }
+        if (outcome === 'gameover') {
+          run.over = true;
+          if (this.stageResolve) this.endStage('gameover');
+          else this.finish(); // between waves (director still thinking): no stage to end, so end the run now
+        }
         else {
           this.hud.callout(`Your dragon falls! ${run.lives} ${run.lives === 1 ? 'life' : 'lives'} left`, 2200);
           setTimeout(() => { if (this.run === run && !run.over) this.respawn(); }, 900);
@@ -497,7 +583,11 @@ export class Game {
     if (this.tutorial) this.updateTutorial(dt, inp);
 
     this.audio.update(p.speed, p.breathing, p.boosting);
-    this.chase.update(dt, p);
+    if (this.bossIntro) {
+      const bi = this.bossIntro;
+      const w = Math.min(1, bi.t / 0.8) * Math.min(1, Math.max(0, (bi.dur - bi.t) / 0.6) + 0.15);
+      this.chase.update(dt, p, bi.boss.pos, w);
+    } else this.chase.update(dt, p);
     this.hud.update(dt, { run, player: p, boss: this.boss, camera: this.view.camera, enemies: this.enemies, target: this.combat.target, warn: p.warn, actTime: this.time - this.actStart });
   }
 
@@ -552,6 +642,7 @@ export class Game {
 
   finish() {
     if (this.run) this.run.finished = true;
+    this.cineSnap = true; // back to the menu flyby: snap the camera, never glide through a mountain
     this.audio.music('story');
     this.state = 'title';
     this.input.enabled = false;

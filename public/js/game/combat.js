@@ -129,6 +129,9 @@ export class Combat {
         if (ang > 1e-3) cur.lerp(want, Math.min(1, (WEAPONS.homing * dt) / ang)).normalize();
         pr.vel.copy(cur).multiplyScalar(speed);
       }
+      // gravity: ballista bolts and acid arc; a fireball with no target to steer at drops slowly
+      const grav = pr.type === 'bolt' ? 26 : pr.type === 'acid' ? 34 : pr.type === 'bossfire' ? 10 : (pr.target && pr.target.alive ? 0 : 9);
+      pr.vel.y -= grav * dt;
       pr.pos.addScaledVector(pr.vel, dt);
       pr.mesh.position.copy(pr.pos);
       if (pr.type === 'bolt') pr.mesh.quaternion.setFromUnitVectors(tmp.set(0, 0, 1), tmp2.copy(pr.vel).normalize());
@@ -241,6 +244,9 @@ export class Combat {
     const from = e.kind === 'airship' || e.kind === 'tower' ? tmp.copy(e.pos) : e.dragon.mouthWorld(tmp);
     const speed = type === 'bolt' ? 165 : type === 'bossfire' ? 125 : 95;
     const lead = tmp2.copy(p.pos).addScaledVector(p.vel, from.distanceTo(p.pos) / speed * 0.85);
+    const flight = from.distanceTo(lead) / speed;
+    const grav = type === 'bolt' ? 26 : type === 'acid' ? 34 : type === 'bossfire' ? 10 : 0;
+    lead.y += 0.5 * grav * flight * flight; // aim high enough that the arc drops onto the target
     const dir = lead.sub(from).normalize();
     if (spread) dir.applyAxisAngle(UPV, spread);
     dir.x += (Math.random() - 0.5) * 0.03; dir.y += (Math.random() - 0.5) * 0.03;

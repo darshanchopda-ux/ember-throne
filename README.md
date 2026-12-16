@@ -94,6 +94,21 @@ Requires Node 20+.
 * **Settings:** gore (off by default; blood instead of sparks and grimmer story text), sound, invert Y, mouse steering,
   graphics quality (low / medium / high), play offline.
 
+## Flight, physics and set pieces
+
+* **Flight physics** (`game/player.js`): wingbeat thrust against air drag (proportional to speed squared) and gravity along
+  the flight path, so climbs cost speed and dives build it; hard turns bleed energy; the body carries momentum through turns.
+  Below stall speed the wings lose lift, the nose drops and the dragon sinks until it has speed again; near the ground it
+  can always beat its way up (ground effect) and it never drops below a minimum flight speed. Hitting terrain or the castle
+  bounces off the surface, with damage scaled to the speed into it (grazes are free). Per-act wind with gusts pushes the
+  dragon, smoke, embers and snow. `test/flight.test.js` covers cruise, stalls, recovery, bounces and crash landings.
+* **Projectiles** arc under gravity (ballista bolts, acid), and enemies aim with ballistic lead.
+* **Deaths**: shot-down wyverns, airships, bosses and your own dragon crash into the ground with dust and debris.
+* **Boss entrances**: each boss appears far off over the mountains and flies in, untouchable, while the camera frames it
+  and letterbox bars show its name and title; it roars on arrival and the fight begins.
+* **Sky**: the HDR photo sky is drawn by a shader that rolls off highlights, so the sun is a bright disc instead of a
+  white-out; bloom is reserved for fire, lava and explosions.
+
 ## Deploy on Vercel (the hackathon's live link)
 
 The repo is ready for Vercel's zero-config Express support: `server.js` default-exports the Express app (it answers `/api/*`),

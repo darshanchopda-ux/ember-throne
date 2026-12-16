@@ -194,3 +194,15 @@ body.is-touch .ctl-desktop { display: none; }
 .screen.title { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
 .screen.title .title-inner { padding-block: 1.2rem 2rem; }
 @media (max-width: 480px) { .screen.title .menu .btn { padding-block: .7rem; } .rules-card { margin-top: .8rem; } }
+
+/* boss entrance: letterbox bars slide in, the boss's name and title fade up, the rest of the HUD steps back */
+.cine-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; transform: scaleY(0); transition: transform .6s ease; pointer-events: none; }
+.cine-bar.top { top: 0; transform-origin: top; } .cine-bar.bottom { bottom: 0; transform-origin: bottom; }
+.hud.cine .cine-bar { transform: scaleY(1); }
+.boss-card { position: absolute; left: 0; right: 0; bottom: 15vh; text-align: center; opacity: 0; transform: translateY(8px); transition: opacity .8s ease .5s, transform .8s ease .5s; pointer-events: none; }
+.hud.cine .boss-card { opacity: 1; transform: none; }
+.bc-name { font: 700 clamp(1.6rem, 5vw, 2.8rem) var(--serif); letter-spacing: .08em; color: #ffe2c8; text-shadow: 0 0 24px rgba(255, 70, 30, .85), 0 2px 6px #000; }
+.bc-title { font: italic clamp(1rem, 2.6vw, 1.3rem) var(--serif); color: var(--gold); text-shadow: 0 2px 4px #000; }
+.hud.cine .hud-tl, .hud.cine .hud-tr, .hud.cine .hud-tc, .hud.cine .subtitle, .hud.cine .hint { opacity: 0; transition: opacity .4s; }
+body.cine .hud-canvas, body.cine .touch-controls { opacity: 0; pointer-events: none !important; transition: opacity .4s; }
+body.touch-on .boss-card { bottom: 26vh; }

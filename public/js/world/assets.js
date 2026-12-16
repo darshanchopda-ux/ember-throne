@@ -154,7 +154,8 @@ export async function loadAssets(renderer, onProgress = () => {}, { full = true 
     ]);
     assets.tex[name] = { diff, nor, arm };
   });
-  const rockJob = new GLTFLoader().loadAsync('/assets/models/rock_moss_set_01/rock_moss_set_01.gltf').then((g) => {
+  const rockJob = new GLTFLoader().loadAsync('/assets/models/rock_moss_set_01/rock_moss_set_01.gltf').catch((err) => { console.warn('Boulders failed to load; the valley goes without', err); return null; }).then((g) => {
+    if (!g) { tick(); return; }
     g.scene.updateMatrixWorld(true);
     g.scene.traverse((o) => {
       if (!o.isMesh) return;

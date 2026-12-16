@@ -1,5 +1,7 @@
 // Ember Throne rules: lives, score, combos, act structure, ranks. Pure: no DOM, no three.js.
 export const MAX_LIVES = 3;
+/** Radius of the battle: the player is turned back past it and enemies never leave it. */
+export const ARENA = 950;
 export const LIFE_CAP = 5; // extra-life power-ups can lift you above the starting three, up to this
 export const TOTAL_ACTS = 5;
 export const WAVES_PER_ACT = 2;

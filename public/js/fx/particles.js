@@ -162,6 +162,10 @@ export class ParticlePool {
       const t = Math.min(1, this.life[i] / this.maxLife[i]);
       const d = Math.max(0, 1 - this.drag[i] * dt);
       this.vel[i * 3] *= d; this.vel[i * 3 + 1] = this.vel[i * 3 + 1] * d - this.grav[i] * dt; this.vel[i * 3 + 2] *= d;
+      if (this.windK) { // light particles (smoke, embers) are carried by the wind
+        this.vel[i * 3] += this.wind.x * this.windK * dt;
+        this.vel[i * 3 + 2] += this.wind.z * this.windK * dt;
+      }
       this.pos[i * 3] += this.vel[i * 3] * dt;
       this.pos[i * 3 + 1] += this.vel[i * 3 + 1] * dt;
       this.pos[i * 3 + 2] += this.vel[i * 3 + 2] * dt;
@@ -214,6 +218,18 @@ export class Effects {
     }
   }
 
+  /** Wind for light particles: smoke drifts strongly, embers a little. */
+  setWind(wind) {
+    for (const [pool, k] of [[this.smoke, 0.9], [this.embers, 0.5], [this.fire, 0.15]]) { pool.wind = wind; pool.windK = k; }
+  }
+
+  /** Something hit the ground hard: a burst of dust and rock chips thrown off the slope. */
+  impact(pos, normal, strength = 20) {
+    const s = Math.min(2.2, strength / 25);
+    this.smoke.emit(Math.round(10 * s + 4), { pos, dir: normal, spread: 1.3, speed: [6, 22 * s], life: [1.2, 2.6], size: [4 * s, 16 * s], c0: [0.26, 0.22, 0.17], c1: [0.34, 0.31, 0.27], a0: 0.55, a1: 0, drag: 1.4, grav: -2, jitter: 2 });
+    this.sparks.emit(Math.round(14 * s + 4), { pos, dir: normal, spread: 1.1, speed: [14, 45 * s], life: [0.6, 1.4], size: [0.9, 0.5], c0: [0.22, 0.19, 0.16], c1: [0.12, 0.1, 0.09], a0: 1, a1: 0.6, drag: 0.4, grav: 40 });
+  }
+
   explosion(pos, scale = 1, kind = 'fire') {
     this.explosions.spawn(pos, scale);
     const n = Math.round(18 * scale);
@@ -245,7 +261,7 @@ export class Effects {
   setWeather(kind) { this.snow.on = kind === 'snow'; }
 
   update(dt, camera) {
-    this.snow.update(dt, camera);
+    this.snow.update(dt, camera, this.smoke.wind);
     this.fire.update(dt); this.smoke.update(dt); this.sparks.update(dt); this.blood.update(dt); this.embers.update(dt);
     this.explosions.update(dt, camera);
   }

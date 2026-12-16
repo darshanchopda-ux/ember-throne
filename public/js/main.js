@@ -62,10 +62,10 @@ function titleScreen(message) {
   game.state = 'title';
   audio.music('story'); // only once audio has been unlocked by a tap or click
   const s = ai.status;
-  const status = message || ai.forceOffline
+  const status = message || (ai.forceOffline
     ? 'Offline: hand-written sagas and a rule-based war director.'
     : s.ai ? `The AI is awake (${s.model}). Your saga and your enemies will be written for you.`
-      : 'Offline: no AI is configured on the server, so a hand-written saga and a rule-based war director are used.';
+      : 'Offline: no AI is configured on the server, so a hand-written saga and a rule-based war director are used.');
   screens.title({ status, high: store.get('ember.high', 0), maxAct: store.get('ember.maxAct', 1) });
 }
 

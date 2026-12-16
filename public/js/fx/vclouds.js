@@ -76,9 +76,10 @@ float density(vec3 p) {
   float big = texture(uNoise, q * vec3(1.0 / 3400.0, 1.0 / 1500.0, 1.0 / 3400.0)).r;   // cloud masses
   float shape = texture(uNoise, q * (1.0 / 1000.0)).r;                                    // billows
   float detail = texture(uNoise, q * (1.0 / 260.0) + uTime * 0.002).r;                   // wisps that erode edges
-  float d = big * 0.72 + shape * 0.28;
-  d = smoothstep(1.0 - uCoverage, 1.0 - uCoverage + 0.16, d) * profile;
-  d -= (1.0 - detail) * 0.3 * (1.0 - d);
+  // clouds only form where the large-scale field says so (no stray cloudlets); billows and wisps shape their edges
+  float mass = smoothstep(1.0 - uCoverage - 0.04, 1.0 - uCoverage + 0.2, big);
+  float d = mass * (0.5 + 0.5 * shape) * profile;
+  d -= (1.0 - detail) * 0.28 * (1.0 - mass);
   return max(d, 0.0) * uDensity;
 }
 
@@ -109,7 +110,7 @@ void main() {
       float sunT = exp(-od * 26.0);
       float powder = 1.0 - exp(-d * 60.0);           // dark, dense cores; bright thin edges
       float hgt = clamp((p.y - uBase) / (uTop - uBase), 0.0, 1.0);
-      vec3 light = uSunColor * sunT * phase * mix(0.6, 1.0, powder) + uAmbient * mix(0.28, 1.0, hgt);   // undersides are darker
+      vec3 light = uSunColor * sunT * phase * mix(0.6, 1.0, powder) + uAmbient * mix(0.55, 1.15, hgt);   // undersides are greyer, never black
       float a = 1.0 - exp(-d * dt * 0.1);
       scatter += trans * a * light;
       trans *= 1.0 - a;

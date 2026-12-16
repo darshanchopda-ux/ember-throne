@@ -1,4 +1,7 @@
-// The player's dragon: arcade flight, meters, dodge, damage. Weapons are fired by combat.js.
+// The player's dragon: flight physics, meters, dodge, damage. Weapons are fired by combat.js.
+// Flight: wingbeats give thrust, air drag grows with speed squared, gravity pulls along the flight path (climbs cost
+// speed, dives gain it), hard turns bleed speed, the body carries momentum through turns, and below stall speed the
+// wings lose lift: the nose drops and the dragon sinks until it has speed again. Hitting terrain bounces off the slope.
 import * as THREE from 'three';
 
 export const PLAYER = {
@@ -11,6 +14,12 @@ export const PLAYER = {
   fireballCooldown: 0.6,
   dodgeTime: 0.55, dodgeCooldown: 1.1, dodgeImpulse: 34,
   ceiling: 380, arena: 950,
+  // physics (world units: ~1 unit = 1 m; gravity is game-scaled)
+  gravity: 30, drag: 0.012,
+  cruiseThrust: 0.012 * 46 * 46,  // level-flight equilibrium at cruise speed
+  boostThrust: 0.012 * 82 * 82,   // ...and at boost speed
+  turnDrag: 4, stallSpeed: 24, maxSpeed: 115, grip: 5.5,
+  minFlight: 15, // a dragon can always beat its wings: it never drops below this
 };
 
 const FWD = new THREE.Vector3();
@@ -51,7 +60,12 @@ export class Player {
     this.boosting = false;
     this.breathing = false;
     this.warn = '';
+    this.sink = 0;
+    this.stalling = false;
+    this.crashed = false;
+    this.impactCD = 0;
     this.updateBasis();
+    this.vel.copy(this.forward).multiplyScalar(this.speed);
     this.applyToModel();
   }
 
@@ -71,8 +85,12 @@ export class Player {
     if (!this.alive) {
       // tumble out of the sky
       this.falling += dt;
-      this.vel.y -= 40 * dt;
-      this.pos.addScaledVector(this.vel, dt);
+      if (!this.crashed) {
+        this.vel.y -= 40 * dt;
+        this.pos.addScaledVector(this.vel, dt);
+        const g = world.ground ? world.ground(this.pos.x, this.pos.z) : -Infinity;
+        if (this.pos.y < g + 2) { this.pos.y = g + 2; this.vel.set(0, 0, 0); this.crashed = true; ev.crash = this.pos.clone(); }
+      }
       this.bank += dt * 3;
       this.pitch = Math.max(-1.3, this.pitch - dt * 0.8);
       d.glide = 0.6;
@@ -96,10 +114,24 @@ export class Player {
     this.boosting = input.boost && this.boost > 0.02;
     if (this.boosting) this.boost = Math.max(0, this.boost - PLAYER.boostDrain * dt);
     else this.boost = Math.min(1, this.boost + PLAYER.boostRegen * dt);
-    let target = this.boosting ? PLAYER.boostSpeed : PLAYER.cruise;
-    target += -Math.sin(this.pitch) * 16; // dives are fast, climbs are slow
-    target -= Math.abs(steerX) * 14;      // hard turns bleed speed, which tightens the turning circle
-    this.speed += (Math.max(PLAYER.minSpeed, target) - this.speed) * (1 - Math.exp(-2.2 * dt));
+    const thrust = this.boosting ? PLAYER.boostThrust : PLAYER.cruiseThrust;
+    const accel = thrust
+      - PLAYER.drag * this.speed * this.speed      // air resistance
+      - PLAYER.gravity * Math.sin(this.pitch)       // climbing trades speed for height, diving the reverse
+      - Math.abs(this.yawVel) * PLAYER.turnDrag;    // banking hard bleeds energy
+    this.speed = THREE.MathUtils.clamp(this.speed + accel * dt, PLAYER.minFlight, PLAYER.maxSpeed);
+    // stall: below stall speed the wings lose lift, the nose drops and the dragon sinks until it has speed again.
+    // Near the ground (ground effect) it can always beat its way up instead, so a stall can never pin it down.
+    const groundBelow = world.ground ? world.ground(this.pos.x, this.pos.z) : -Infinity;
+    const airborne = this.pos.y - groundBelow > 16;
+    const lift = airborne ? THREE.MathUtils.smoothstep(this.speed, PLAYER.stallSpeed * 0.65, PLAYER.stallSpeed) : 1;
+    this.stalling = lift < 0.999;
+    if (this.stalling) {
+      // the stick cannot hold the nose up without lift: it falls through towards a shallow dive until speed returns
+      const maxP = THREE.MathUtils.lerp(-0.5, PLAYER.maxPitch, lift * lift);
+      if (this.pitch > maxP) this.pitch -= Math.min(this.pitch - maxP, 1.6 * dt);
+    }
+    this.sink = Math.max(0, (this.sink || 0) + ((1 - lift) * PLAYER.gravity - this.sink * 1.5) * dt);
 
     // dodge roll
     this.dodgeCD = Math.max(0, this.dodgeCD - dt);
@@ -116,7 +148,12 @@ export class Player {
       this.side.copy(this.right).multiplyScalar(this.dodgeDir * PLAYER.dodgeImpulse * (this.dodgeT / PLAYER.dodgeTime + 0.3));
     }
 
-    this.vel.copy(this.forward).multiplyScalar(this.speed).add(this.side);
+    // momentum: the body's velocity swings towards where the wings point, so turns carry a little slide
+    FWD.copy(this.forward).multiplyScalar(this.speed).add(this.side);
+    FWD.y -= this.sink;
+    if (world.wind) FWD.addScaledVector(world.wind, 0.5); // gusts push the dragon off its line a little
+    if (this.vel.lengthSq() < 1) this.vel.copy(FWD);
+    this.vel.lerp(FWD, 1 - Math.exp(-PLAYER.grip * dt));
     this.pos.addScaledVector(this.vel, dt);
 
     // world limits: ceiling, the storm below, the edge of the arena
@@ -124,6 +161,7 @@ export class Player {
     const groundHere = world.ground ? world.ground(this.pos.x, this.pos.z) : world.seaLevel;
     const ceiling = Math.max(PLAYER.ceiling, groundHere + 90); // you can always clear the mountains
     if (this.pos.y > ceiling) { this.pos.y = ceiling; this.pitch = Math.min(this.pitch, 0); this.warn = 'The air is too thin up here.'; }
+    if (this.stalling) this.warn = 'Stalling! Dive to regain speed.';
     if (this.pos.y < groundHere + 12) {
       this.warn = 'Pull up!';
       this.pitch = Math.min(PLAYER.maxPitch, this.pitch + dt * 1.6);
@@ -134,19 +172,34 @@ export class Player {
       const toCentre = Math.atan2(-this.pos.x, -this.pos.z);
       let diff = toCentre - this.yaw;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
-      this.yaw += Math.sign(diff) * Math.min(Math.abs(diff), 1.4 * dt);
+      const rate = 1.4 + Math.min(2.5, (horiz - PLAYER.arena) / 40); // the further out, the harder the turn
+      this.yaw += Math.sign(diff) * Math.min(Math.abs(diff), rate * dt);
+      if (horiz > PLAYER.arena + 120) { // a hard edge: you cannot be dragged out of the fight
+        const k = (PLAYER.arena + 120) / horiz;
+        this.pos.x *= k; this.pos.z *= k;
+      }
     }
-    // island collisions
+    // terrain and castle: bounce off the surface; damage scales with how hard you hit it, a graze costs nothing
+    this.impactCD = Math.max(0, (this.impactCD || 0) - dt);
     const hit = world.collide(this.pos, 3.2);
     if (hit.hit) {
-      if (hit.floor !== undefined) {
-        this.pos.y = hit.floor + 0.5;
-        this.pitch = Math.max(this.pitch, 0.25);
-      } else {
-        this.pos.addScaledVector(hit.push, 6);
-        this.yaw += Math.PI * 0.35 * (Math.random() < 0.5 ? -1 : 1);
+      const n = hit.floor !== undefined && world.normal ? world.normal(this.pos.x, this.pos.z, RIGHT) : RIGHT.copy(hit.push);
+      if (hit.floor !== undefined) this.pos.y = Math.max(this.pos.y, hit.floor + 0.5);
+      else this.pos.addScaledVector(n, 2.5);
+      const into = -this.vel.dot(n);                 // speed straight into the surface
+      if (into > 0) {
+        this.vel.addScaledVector(n, into * 1.35);    // reflect, keeping a little bounce
+        this.speed *= 1 - Math.min(0.5, into / 120);
+        // point the nose along the bounce so the dragon does not plough straight back in
+        const dir = FWD.copy(this.vel).normalize();
+        this.pitch = THREE.MathUtils.clamp(Math.max(this.pitch, Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1))), -PLAYER.maxPitch, PLAYER.maxPitch);
+        if (hit.floor === undefined) this.yaw = Math.atan2(dir.x, dir.z);
+        if (into > 9 && this.impactCD <= 0) {
+          ev.hitIsland = Math.min(45, (into - 9) * 0.9 + 4);
+          ev.impact = { pos: this.pos.clone(), normal: n.clone(), strength: into };
+          this.impactCD = 0.4;
+        }
       }
-      ev.hitIsland = Math.max(4, this.speed * 0.22);
     }
 
     this.fireballCD = Math.max(0, this.fireballCD - dt);
@@ -210,17 +263,20 @@ export class ChaseCamera {
 
   shake(amount) { this.trauma = Math.min(1, this.trauma + amount); }
 
-  update(dt, player) {
+  /** `focus` (optional): a point the camera should turn to and frame with the player, weighted 0..1 (boss entrance). */
+  update(dt, player, focus = null, focusWeight = 0) {
     const cam = this.camera;
     const boost = player.boosting ? 1 : 0;
-    const dist = 20 + boost * 5;
-    const height = 9.5; // high enough to look down the breath, so it reads as a cone of fire, not a glowing dot
+    const w = focus ? focusWeight : 0;
+    const dist = 20 + boost * 5 + w * 16;
+    const height = 9.5 + w * 9; // high enough to look down the breath, so it reads as a cone of fire, not a glowing dot
     // follow position: behind along the flight path, lifted, eased (frame-rate independent)
     const desired = FWD.copy(player.forward).multiplyScalar(-dist).add(player.pos).addScaledVector(RIGHT.set(0, 1, 0), height);
     const lookAt = new THREE.Vector3().copy(player.pos).addScaledVector(player.forward, 30).addScaledVector(player.up, 0.5);
+    if (w > 0) lookAt.lerp(focus, w * 0.5); // frame both: the boss ahead, your dragon at the bottom of the shot
     if (this.first) { this.pos.copy(desired); this.look.copy(lookAt); this.first = false; }
     this.pos.lerp(desired, 1 - Math.exp(-6.5 * dt));
-    this.look.lerp(lookAt, 1 - Math.exp(-11 * dt));
+    this.look.lerp(lookAt, 1 - Math.exp(-(w > 0 ? 4 : 11) * dt));
     cam.position.copy(this.pos);
     // trauma-squared shake: small hits barely register, big ones rattle
     this.trauma = Math.max(0, this.trauma - dt * 1.6);
@@ -228,7 +284,8 @@ export class ChaseCamera {
     if (s > 0) cam.position.add(new THREE.Vector3((Math.random() - 0.5) * 2.4 * s, (Math.random() - 0.5) * 2.4 * s, (Math.random() - 0.5) * 2.4 * s));
     cam.up.set(0, 1, 0).addScaledVector(player.right, -player.bank * 0.12).normalize();
     cam.lookAt(this.look);
-    const fov = (cam.userData.baseFov || this.baseFov) + boost * 9;
+    // the faster you really fly (dives included), the wider the view: speed you can feel
+    const fov = (cam.userData.baseFov || this.baseFov) + THREE.MathUtils.clamp((player.speed - 46) * 0.32, -3, 14);
     if (Math.abs(cam.fov - fov) > 0.05) {
       cam.fov += (fov - cam.fov) * (1 - Math.exp(-4 * dt));
       cam.updateProjectionMatrix();

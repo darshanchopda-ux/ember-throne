@@ -62,6 +62,43 @@ export class Boss {
     this.breathDir = new THREE.Vector3(0, 0, 1);
   }
 
+  /**
+   * Entrance: the boss appears far off over the mountains and flies in to meet the player, untouchable, then roars.
+   * `target(out)` gives the arrival point each frame (it moves with the player).
+   */
+  beginEntrance(target, seconds = 4.2) {
+    this.entrance = { t: 0, dur: seconds, target };
+  }
+
+  updateEntrance(ctx) {
+    const e = this.entrance;
+    const dt = ctx.dt;
+    e.t += dt;
+    const goal = e.target(tmp.set(0, 0, 0));
+    const to = tmp2.subVectors(goal, this.pos);
+    const dist = to.length();
+    const left = Math.max(0.35, e.dur - e.t);
+    const speed = Math.max(70, dist / left);           // arrive on cue, however far the player has flown
+    const want = to.normalize();
+    const before = this.forward.clone();
+    this.forward.lerp(want, 1 - Math.exp(-2.5 * dt)).normalize();
+    this.bank += (THREE.MathUtils.clamp(-tmp.crossVectors(before, this.forward).y * 25, -1, 1) - this.bank) * (1 - Math.exp(-3 * dt));
+    this.vel.copy(this.forward).multiplyScalar(speed);
+    this.pos.addScaledVector(this.vel, dt);
+    const ground = ctx.world.ground(this.pos.x, this.pos.z);
+    if (this.pos.y < ground + 40) this.pos.y = ground + 40;
+    this.dragon.flapRate = 2.4;
+    this.dragon.glide = e.t > e.dur - 1 ? 0.6 : 0;      // big wingbeats in, a glide as it arrives
+    this.sync(dt);
+    if (this.flame) this.flame.update(dt, false, this.pos, this.forward);
+    if (e.t >= e.dur || dist < 30) {
+      this.entrance = null;
+      this.cooldown = 1.6;
+      ctx.hooks.bossArrived(this);
+    }
+    return false;
+  }
+
   place(pos, facing) {
     this.pos.copy(pos);
     this.forward.copy(facing).normalize();
@@ -72,6 +109,7 @@ export class Boss {
 
   takeDamage(amount, ctx, source) {
     if (!this.alive) return false;
+    if (this.entrance) return false; // still flying in
     if (this.move && this.move.id === 'cloud_ambush' && this.move.hidden) return false; // under the clouds
     this.hp -= amount;
     this.hitFlash = 1;
@@ -106,8 +144,19 @@ export class Boss {
     if (!this.alive) {
       if (this.flame) this.flame.update(dt, false, this.pos, this.forward);
       this.dying += dt;
-      this.vel.y -= 30 * dt;
-      this.pos.addScaledVector(this.vel, dt);
+      if (!this.crashed) {
+        this.vel.y -= 30 * dt;
+        this.pos.addScaledVector(this.vel, dt);
+        const g = ctx.world.ground(this.pos.x, this.pos.z);
+        if (this.pos.y < g + 6) {
+          this.pos.y = g + 6;
+          this.vel.set(0, 0, 0);
+          this.crashed = true;
+          ctx.effects.explosion(this.pos, 2.2);
+          ctx.effects.impact(this.pos, new THREE.Vector3(0, 1, 0), 80);
+          ctx.hooks.shake(1);
+        }
+      }
       this.object.position.copy(this.pos);
       this.object.rotateZ(dt * 1.2);
       d.glide = 1;
@@ -115,6 +164,7 @@ export class Boss {
       if (Math.random() < 0.22) ctx.effects.explosion(tmp.copy(this.pos).add(new THREE.Vector3((Math.random() - 0.5) * 20, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 20)), 0.6, 'flesh');
       return this.dying > 4;
     }
+    if (this.entrance) return this.updateEntrance(ctx);
     this.breathing = false;
     const p = ctx.player;
     const aggression = this.phase.aggression ?? 0.6;
@@ -195,7 +245,7 @@ export class Boss {
           break;
         }
         case 'cloud_ambush': {
-          if (!m.hidden && m.t < m.windup + 3) {
+          if (!m.hidden && !m.rising && m.t < m.windup + 3) {
             want.set(0, -1, 0).add(this.forward.clone().multiplyScalar(0.4));
             speed = 110;
             if (this.pos.y < ctx.world.ground(this.pos.x, this.pos.z) + 16) { m.hidden = true; m.hideT = 0; this.object.visible = false; } // gone into the forest

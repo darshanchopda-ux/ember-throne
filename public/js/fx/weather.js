@@ -4,13 +4,14 @@ import * as THREE from 'three';
 const BOX = 360;
 
 const VERT = /* glsl */`
-uniform float uTime; uniform vec3 uCam; uniform float uPx;
+uniform float uTime; uniform vec3 uCam; uniform float uPx; uniform vec3 uDrift;
 attribute float aSeed;
 varying float vA;
 void main() {
   vec3 p = position;
   p.y -= uTime * (9.0 + aSeed * 7.0);
-  p.x += sin(uTime * 0.7 + aSeed * 40.0) * 6.0 + uTime * 3.0;
+  p.x += sin(uTime * 0.7 + aSeed * 40.0) * 6.0;
+  p += uDrift * (0.8 + aSeed * 0.4);              // carried by the wind
   p.z += cos(uTime * 0.5 + aSeed * 23.0) * 5.0;
   p = mod(p - uCam + ${(BOX / 2).toFixed(1)}, ${BOX.toFixed(1)}) - ${(BOX / 2).toFixed(1)} + uCam;   // wrap around the camera
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -41,7 +42,7 @@ export class Snowfall {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
-    this.uniforms = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uPx: { value: Math.min(window.devicePixelRatio || 1, 2) } };
+    this.uniforms = { uTime: { value: 0 }, uCam: { value: new THREE.Vector3() }, uPx: { value: Math.min(window.devicePixelRatio || 1, 2) }, uDrift: { value: new THREE.Vector3() } };
     this.points = new THREE.Points(geo, new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, uniforms: this.uniforms, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -55,9 +56,10 @@ export class Snowfall {
   set on(v) { this.points.visible = v; }
   get on() { return this.points.visible; }
 
-  update(dt, camera) {
+  update(dt, camera, wind) {
     if (!this.points.visible) return;
     this.uniforms.uTime.value += dt;
+    if (wind) this.uniforms.uDrift.value.addScaledVector(wind, dt); // integrate the gusts, so flakes speed up and ease off with them
     this.uniforms.uCam.value.copy(camera.position);
   }
 }
