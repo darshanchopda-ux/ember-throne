@@ -36,7 +36,19 @@ export class PlayerData {
 
   endPlay({ maxAct, score, won, deaths, kills }) {
     if (!this.playId) return;
-    post('/api/play/end', { playId: this.playId, maxAct, score, won, deaths, kills, seconds: Math.round((Date.now() - this.startedAt) / 1000) });
+    post('/api/play/end', this.summary({ maxAct, score, won, deaths, kills }));
+  }
+
+  summary({ maxAct, score, won, deaths, kills }) {
+    return { playId: this.playId, maxAct, score, won: !!won, deaths, kills, seconds: Math.round((Date.now() - this.startedAt) / 1000) };
+  }
+
+  /** Progress so far, sent every few seconds and when the tab is closed, so runs that are abandoned still count. */
+  save(stats, { beacon = false } = {}) {
+    if (!this.playId) return;
+    const body = JSON.stringify(this.summary(stats));
+    if (beacon && navigator.sendBeacon) navigator.sendBeacon('/api/play/end', new Blob([body], { type: 'application/json' }));
+    else post('/api/play/end', JSON.parse(body));
   }
 
   sendFeedback(rating, comment) {

@@ -76,12 +76,6 @@ const TEMPLATE = `
     <p class="rank">Rank: <b id="end-rank"></b></p>
     <p class="status" id="end-high"></p>
     <dl class="stats" id="end-stats"></dl>
-    <form class="feedback" id="feedback-form">
-      <p><b>How was it?</b> <span id="fb-stars" role="radiogroup" aria-label="Rating">
-        ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star" data-r="${n}" aria-label="${n} of 5">&#9733;</button>`).join('')}</span></p>
-      <textarea id="fb-text" maxlength="600" rows="2" placeholder="What did you like? What was frustrating? (optional)"></textarea>
-      <button class="btn small" id="fb-send" type="submit" disabled>Send feedback</button> <span id="fb-done" class="status"></span>
-    </form>
     <div class="menu row">
       <button class="btn primary" data-act="again">Ride again</button>
       <button class="btn" data-act="ai">How the AI shaped your war</button>
@@ -108,6 +102,15 @@ const TEMPLATE = `
   <label class="row-opt"><span>Name <input id="player-name" required maxlength="40" autocomplete="nickname" placeholder="e.g. Aria"></span></label>
   <label class="row-opt"><span>Email or phone (optional) <input id="player-contact" maxlength="80" autocomplete="email"></span></label>
   <div class="dlg-actions"><button class="btn primary" value="ok" id="player-go">Take to the skies</button></div>
+</form></dialog>
+
+<dialog id="d-feedback" aria-labelledby="fb-h"><form method="dialog" class="dlg feedback" id="feedback-form">
+  <h2 id="fb-h">How was it?</h2>
+  <p>Tap the stars and tell us in a line. It really helps.</p>
+  <div id="fb-stars" role="radiogroup" aria-label="Rating">${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star" data-r="${n}" aria-label="${n} of 5">&#9733;</button>`).join('')}</div>
+  <textarea id="fb-text" maxlength="600" rows="3" placeholder="What did you like? What was frustrating? (optional)"></textarea>
+  <p id="fb-done" class="status"></p>
+  <div class="dlg-actions"><button class="btn" type="button" id="fb-skip">Skip</button> <button class="btn primary" id="fb-send" type="submit" disabled>Send feedback</button></div>
 </form></dialog>
 
 <dialog id="d-acts" aria-labelledby="acts-h"><form method="dialog" class="dlg">
@@ -304,6 +307,7 @@ export class Screens {
   }
 
   resetFeedback() {
+    if (!$('#fb-text')) return;
     this.fbRating = 0;
     $('#fb-text').value = '';
     $('#fb-done').textContent = '';
@@ -330,10 +334,12 @@ export class Screens {
       $('#fb-send').disabled = true;
       await onFeedback(this.fbRating, $('#fb-text').value.trim());
       $('#fb-done').textContent = 'Thank you!';
+      setTimeout(() => $('#d-feedback').close(), 900);
     });
+    $('#fb-skip').addEventListener('click', () => $('#d-feedback').close());
   }
 
-  dialog(id) { const d = $(`#d-${id}`); if (!d.open) d.showModal(); return d; }
+  dialog(id) { if (id === 'feedback') this.resetFeedback(); const d = $(`#d-${id}`); if (!d.open) d.showModal(); return d; }
 
   /** The "war council": what the two AI roles did, in plain words. */
   renderAi({ status, director, story, offline }) {

@@ -58,6 +58,9 @@ game.buildWorld(1, 7);
 const { screens, hud, input, audio, ai } = sys;
 const pdata = new PlayerData();
 game.pdata = pdata;
+// closing or leaving the tab mid-run still records how far the player got
+window.addEventListener('pagehide', () => { if (game.run && !game.run.finished && game.state !== 'title') pdata.save(game.progress(), { beacon: true }); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && game.run && !game.run.finished && game.state !== 'title') pdata.save(game.progress(), { beacon: true }); });
 let afterSignIn = null;
 screens.bindPlayerUi({
   onSignIn: async (name, contact) => {

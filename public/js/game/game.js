@@ -589,6 +589,8 @@ export class Game {
       const w = Math.min(1, bi.t / 0.8) * Math.min(1, Math.max(0, (bi.dur - bi.t) / 0.6) + 0.15);
       this.chase.update(dt, p, bi.boss.pos, w);
     } else this.chase.update(dt, p);
+    this.hbT = (this.hbT || 0) - dt;
+    if (this.pdata && this.hbT <= 0) { this.hbT = 15; this.pdata.save(this.progress()); }
     this.hud.update(dt, { run, player: p, boss: this.boss, camera: this.view.camera, enemies: this.enemies, target: this.combat.target, warn: p.warn, actTime: this.time - this.actStart });
   }
 
@@ -641,6 +643,16 @@ export class Game {
     else this.finish(); // between waves (director still thinking): leave now, the act loop stops on its next check
   }
 
+  /** A short pop-up after a run (or when someone leaves): rating plus one line. */
+  askFeedback() {
+    if (this.pdata && this.pdata.signedIn) this.screens.dialog('feedback');
+  }
+
+  progress() {
+    const r = this.run;
+    return { maxAct: r.act, score: r.score, won: r.won, deaths: r.stats.deaths, kills: r.stats.kills };
+  }
+
   finish() {
     if (this.run) this.run.finished = true;
     this.cineSnap = true; // back to the menu flyby: snap the camera, never glide through a mountain
@@ -655,6 +667,7 @@ export class Game {
       this.quitting = false;
       if (this.pdata && this.run) this.pdata.endPlay({ maxAct: this.run.act, score: this.run.score, won: false, deaths: this.run.stats.deaths, kills: this.run.stats.kills });
       this.onQuit();
+      setTimeout(() => { if (this.state === 'title') this.askFeedback(); }, 600);
       return;
     }
     const run = this.run;
@@ -664,6 +677,7 @@ export class Game {
     if (run.score > prev) store.set('ember.high', run.score);
     this.audio.play(won ? 'win' : 'lose');
     const ep = this.saga.epilogues || {};
+    setTimeout(() => { if (this.state === 'title') this.askFeedback(); }, 1800);
     this.screens.end({
       won,
       title: won ? `${this.saga.usurper.name} has fallen` : `The war is lost on the ${['', 'first', 'second', 'third', 'fourth', 'fifth'][run.act]} battlefield`,
