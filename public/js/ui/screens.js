@@ -20,6 +20,7 @@ const TEMPLATE = `
       <p class="ctl-desktop"><b>Controls</b> Mouse or WASD to fly · hold click to breathe fire · right click fireball · Shift boost · Space roll · Esc pause</p>
       <p class="ctl-touch"><b>Controls</b> Drag on the left half to fly · FIRE, BLAST, BOOST and ROLL buttons on the right</p>
     </div>
+    <p class="status" id="title-who" hidden>Playing as <b id="who-name"></b> · <button type="button" class="linklike" data-act="switch">Change player</button></p>
     <p class="status" id="title-status"></p>
     <p class="status" id="title-high"></p>
     <p class="cw">Contains fantasy violence. Gore is off by default (Settings).</p>
@@ -197,7 +198,9 @@ export class Screens {
     });
   }
 
-  title({ status, high, maxAct = 1 }) {
+  title({ status, high, maxAct = 1, who = '' }) {
+    $('#title-who').hidden = !who;
+    $('#who-name').textContent = who;
     $('#btn-acts').hidden = maxAct < 2;
     document.body.classList.toggle('is-touch', !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
     $('#title-status').textContent = status;

@@ -91,20 +91,21 @@ function titleScreen(message) {
     ? 'Offline: hand-written sagas and a rule-based war director.'
     : s.ai ? `The AI is awake (${s.model}). Your saga and your enemies will be written for you.`
       : 'Offline: no AI is configured on the server, so a hand-written saga and a rule-based war director are used.');
-  screens.title({ status, high: store.get('ember.high', 0), maxAct: store.get('ember.maxAct', 1) });
+  screens.title({ status, high: store.get('ember.high', 0), maxAct: store.get('ember.maxAct', 1), who: pdata.name });
 }
 
 game.onQuit = (msg) => { game.buildWorld(1, 7); titleScreen(msg); };
 
 screens.on('play', () => withPlayer(() => { audio.start(); audio.play('ui'); screens.hideAll(); game.startAct = urlAct || 1; game.startRun(); }));
-screens.on('acts', async () => {
+screens.on('switch', () => { pdata.signOut(); afterSignIn = () => titleScreen(); screens.dialog('player'); setTimeout(() => { const n = document.querySelector('#player-name'); n.value = ''; n.focus(); }, 50); });
+screens.on('acts', () => withPlayer(async () => {
   audio.start(); audio.play('ui');
   const act = await screens.pickAct(store.get('ember.maxAct', 1), Object.fromEntries(Object.entries(ENVIRONMENTS).map(([k, v]) => [k, v.name])));
   if (!act) return;
   screens.hideAll();
   game.startAct = act; // "Ride again" replays from the same act
   game.startRun();
-});
+}));
 screens.on('again', () => { audio.play('ui'); screens.hideAll(); game.startRun(); });
 screens.on('howto', () => screens.dialog('howto'));
 screens.on('settings', () => openSettings());

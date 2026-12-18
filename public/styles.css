@@ -213,3 +213,5 @@ body.touch-on .boss-card { bottom: 26vh; }
 .star { background: none; border: 0; font-size: 1.9rem; color: #5a4a3a; cursor: pointer; padding: 0 .1rem; min-width: 44px; min-height: 44px; }
 .star.on { color: var(--gold); }
 #d-player input { display: block; width: 100%; margin-top: .3rem; padding: .6rem; font: inherit; border-radius: 8px; border: 1px solid rgba(201, 162, 74, .4); background: rgba(10, 5, 8, .7); color: inherit; }
+
+.linklike { background: none; border: 0; color: var(--gold); text-decoration: underline; cursor: pointer; font: inherit; padding: .2rem; min-height: 32px; }
