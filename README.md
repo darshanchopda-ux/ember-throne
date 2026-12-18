@@ -109,6 +109,14 @@ Requires Node 20+.
 * **Sky**: the HDR photo sky is drawn by a shader that rolls off highlights, so the sun is a bright disc instead of a
   white-out; bloom is reserved for fire, lava and explosions.
 
+## Player data (Milestone 3)
+
+Players enter a name (and optionally an email or phone) once; each run is recorded (start and highest act, score, deaths, kills,
+seconds, device, quality, AI or offline) and the end screen asks for a 1-5 rating and a comment. Data lives in a Neon Postgres
+database (`server/analytics.js`, tables `players`, `plays`, `feedback`). Set `DATABASE_URL` and `ADMIN_KEY` in `.env` and in
+Vercel, then open `/admin?key=YOUR_ADMIN_KEY` for a table of players, sessions and feedback to screenshot as proof.
+Without `DATABASE_URL` the game works and simply stores nothing.
+
 ## Deploy on Vercel (the hackathon's live link)
 
 The repo is ready for Vercel's zero-config Express support: `server.js` default-exports the Express app (it answers `/api/*`),

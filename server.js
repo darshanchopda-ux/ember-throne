@@ -7,6 +7,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { rateLimit } from './server/limits.js';
 import { createApi } from './server/api.js';
+import { mountAnalytics } from './server/analytics.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 loadDotEnv(path.join(ROOT, '.env'));
@@ -49,6 +50,7 @@ export function createApp(options = {}) {
   app.use('/api', rateLimit({ windowMs: 60_000, max: 120 }));
   app.use('/api', express.json({ limit: '48kb' }));
   api.mount(app);
+  mountAnalytics(app);
   app.use('/api', (err, req, res, next) => {
     if (err) return res.status(err.status === 413 ? 413 : 400).json({ error: 'bad_request' });
     next();

@@ -206,3 +206,10 @@ body.is-touch .ctl-desktop { display: none; }
 .hud.cine .hud-tl, .hud.cine .hud-tr, .hud.cine .hud-tc, .hud.cine .subtitle, .hud.cine .hint { opacity: 0; transition: opacity .4s; }
 body.cine .hud-canvas, body.cine .touch-controls { opacity: 0; pointer-events: none !important; transition: opacity .4s; }
 body.touch-on .boss-card { bottom: 26vh; }
+
+/* feedback on the end screen */
+.feedback { margin: .8rem 0; text-align: center; }
+.feedback textarea { width: min(100%, 42ch); background: rgba(10, 5, 8, .6); color: inherit; border: 1px solid rgba(201, 162, 74, .35); border-radius: 8px; padding: .5rem; font: inherit; }
+.star { background: none; border: 0; font-size: 1.9rem; color: #5a4a3a; cursor: pointer; padding: 0 .1rem; min-width: 44px; min-height: 44px; }
+.star.on { color: var(--gold); }
+#d-player input { display: block; width: 100%; margin-top: .3rem; padding: .6rem; font: inherit; border-radius: 8px; border: 1px solid rgba(201, 162, 74, .4); background: rgba(10, 5, 8, .7); color: inherit; }

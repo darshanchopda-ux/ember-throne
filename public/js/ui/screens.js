@@ -76,6 +76,12 @@ const TEMPLATE = `
     <p class="rank">Rank: <b id="end-rank"></b></p>
     <p class="status" id="end-high"></p>
     <dl class="stats" id="end-stats"></dl>
+    <form class="feedback" id="feedback-form">
+      <p><b>How was it?</b> <span id="fb-stars" role="radiogroup" aria-label="Rating">
+        ${[1, 2, 3, 4, 5].map((n) => `<button type="button" class="star" data-r="${n}" aria-label="${n} of 5">&#9733;</button>`).join('')}</span></p>
+      <textarea id="fb-text" maxlength="600" rows="2" placeholder="What did you like? What was frustrating? (optional)"></textarea>
+      <button class="btn small" id="fb-send" type="submit" disabled>Send feedback</button> <span id="fb-done" class="status"></span>
+    </form>
     <div class="menu row">
       <button class="btn primary" data-act="again">Ride again</button>
       <button class="btn" data-act="ai">How the AI shaped your war</button>
@@ -95,6 +101,14 @@ const TEMPLATE = `
     </div>
   </div>
 </section>
+
+<dialog id="d-player" aria-labelledby="player-h"><form method="dialog" class="dlg" id="player-form">
+  <h2 id="player-h">Who rides?</h2>
+  <p>Enter a name so your runs and feedback can be recorded. Contact is optional.</p>
+  <label class="row-opt"><span>Name <input id="player-name" required maxlength="40" autocomplete="nickname" placeholder="e.g. Aria"></span></label>
+  <label class="row-opt"><span>Email or phone (optional) <input id="player-contact" maxlength="80" autocomplete="email"></span></label>
+  <div class="dlg-actions"><button class="btn primary" value="ok" id="player-go">Take to the skies</button></div>
+</form></dialog>
 
 <dialog id="d-acts" aria-labelledby="acts-h"><form method="dialog" class="dlg">
   <h2 id="acts-h">Replay an act</h2>
@@ -270,6 +284,7 @@ export class Screens {
   }
 
   end({ won, title, epilogue, score, rank, high, stats }) {
+    this.resetFeedback();
     $('#end-kicker').textContent = won ? 'The war is won' : 'The war is lost';
     $('#end-title').textContent = title;
     $('#end-epilogue').textContent = epilogue || '';
@@ -286,6 +301,36 @@ export class Screens {
       dl.appendChild(d);
     }
     this.show('end');
+  }
+
+  resetFeedback() {
+    this.fbRating = 0;
+    $('#fb-text').value = '';
+    $('#fb-done').textContent = '';
+    $('#fb-send').disabled = true;
+    for (const b of document.querySelectorAll('#fb-stars .star')) b.classList.remove('on');
+  }
+
+  /** Wire the sign-in dialog and the feedback form once; callbacks come from main.js. */
+  bindPlayerUi({ onSignIn, onFeedback }) {
+    $('#player-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ok = await onSignIn($('#player-name').value.trim(), $('#player-contact').value.trim());
+      if (ok !== false) $('#d-player').close('ok');
+    });
+    for (const b of document.querySelectorAll('#fb-stars .star')) {
+      b.addEventListener('click', () => {
+        this.fbRating = Number(b.dataset.r);
+        document.querySelectorAll('#fb-stars .star').forEach((s) => s.classList.toggle('on', Number(s.dataset.r) <= this.fbRating));
+        $('#fb-send').disabled = false;
+      });
+    }
+    $('#feedback-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      $('#fb-send').disabled = true;
+      await onFeedback(this.fbRating, $('#fb-text').value.trim());
+      $('#fb-done').textContent = 'Thank you!';
+    });
   }
 
   dialog(id) { const d = $(`#d-${id}`); if (!d.open) d.showModal(); return d; }

@@ -135,6 +135,7 @@ export class Game {
     this.betrayal = null;
     this.betrayalP = null;
     this.seed = Math.floor(Math.random() * 1e9);
+    if (this.pdata) this.pdata.startPlay({ startAct: this.startAct || 1, quality: this.view.qualityName, ai: this.ai.live ? 'ai' : 'offline' });
     this.screens.loading(this.ai.live ? 'The storyteller is writing your saga…' : 'Unrolling an old saga…');
     const last = store.get('ember.lastSaga', null);
     const sagaRes = await this.ai.saga({ gore: this.gore, exclude: last ? [last] : [] });
@@ -650,9 +651,15 @@ export class Game {
     this.hud.show(false);
     this.audio.silenceBeds();
     this.clearEnemies();
-    if (this.quitting) { this.quitting = false; this.onQuit(); return; }
+    if (this.quitting) {
+      this.quitting = false;
+      if (this.pdata && this.run) this.pdata.endPlay({ maxAct: this.run.act, score: this.run.score, won: false, deaths: this.run.stats.deaths, kills: this.run.stats.kills });
+      this.onQuit();
+      return;
+    }
     const run = this.run;
     const won = run.won;
+    if (this.pdata) this.pdata.endPlay({ maxAct: run.act, score: run.score, won, deaths: run.stats.deaths, kills: run.stats.kills });
     const prev = store.get('ember.high', 0);
     if (run.score > prev) store.set('ember.high', run.score);
     this.audio.play(won ? 'win' : 'lose');

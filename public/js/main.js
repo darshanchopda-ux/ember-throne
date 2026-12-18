@@ -12,6 +12,7 @@ import { Hud } from './ui/hud.js';
 import { Screens } from './ui/screens.js';
 import { AiClient } from './game/ai-client.js';
 import { Game } from './game/game.js';
+import { PlayerData } from './game/player-data.js';
 import { ENVIRONMENTS } from './world/environments.js';
 
 const $ = (s) => document.querySelector(s);
@@ -55,6 +56,27 @@ const urlAct = Number(params.get('act')) || 0; // dev/testing: ?act=N
 game.startAct = urlAct || 1;
 game.buildWorld(1, 7);
 const { screens, hud, input, audio, ai } = sys;
+const pdata = new PlayerData();
+game.pdata = pdata;
+let afterSignIn = null;
+screens.bindPlayerUi({
+  onSignIn: async (name, contact) => {
+    if (!name) return false;
+    await pdata.signIn(name, contact);
+    if (!pdata.signedIn) pdata.player = { id: null, name }; // server unreachable: play on anyway
+    const go = afterSignIn; afterSignIn = null;
+    if (go) setTimeout(go, 0);
+    return true;
+  },
+  onFeedback: (rating, comment) => pdata.sendFeedback(rating, comment),
+});
+/** Ask for a name once, then run `go`. */
+function withPlayer(go) {
+  if (pdata.signedIn || pdata.name) return go();
+  afterSignIn = go;
+  screens.dialog('player');
+  setTimeout(() => document.querySelector('#player-name').focus(), 50);
+}
 input.invertY = store.get('ember.invert', false);
 input.mouseSteer = store.get('ember.mouse', true);
 
@@ -71,7 +93,7 @@ function titleScreen(message) {
 
 game.onQuit = (msg) => { game.buildWorld(1, 7); titleScreen(msg); };
 
-screens.on('play', () => { audio.start(); audio.play('ui'); screens.hideAll(); game.startAct = urlAct || 1; game.startRun(); });
+screens.on('play', () => withPlayer(() => { audio.start(); audio.play('ui'); screens.hideAll(); game.startAct = urlAct || 1; game.startRun(); }));
 screens.on('acts', async () => {
   audio.start(); audio.play('ui');
   const act = await screens.pickAct(store.get('ember.maxAct', 1), Object.fromEntries(Object.entries(ENVIRONMENTS).map(([k, v]) => [k, v.name])));
